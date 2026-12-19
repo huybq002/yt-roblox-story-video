@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+canvas{display:block;width:100vw!important;height:100vh!important}
+#cap{position:fixed;left:50%;top:69%;transform:translate(-50%,-50%);font:800 clamp(40px,7.6vw,96px)/1 'Be Vietnam Pro',system-ui,sans-serif;color:#fff;-webkit-text-stroke:12px #000;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.55);white-space:nowrap;letter-spacing:-.01em;z-index:2}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="cap"></div><div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none"></div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { makeAvatar, randomStyle, faceTexture, EXPRESSIONS } from './character.js';
+import * as W from './world.js';
+
+const shot = new URLSearchParams(location.search).get('shot') || 'A';
+const CAST = await fetch('cast.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const HERO = () => makeAvatar(CAST.hero || { coat: true, bag: true });
+
+const Wd = innerWidth, Hd = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(['A', 'A2', 'C', 'E'].includes(shot) ? 1.5 : 1.25); renderer.setSize(Wd, Hd);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, Wd / Hd, 0.1, 9000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const cap = document.getElementById('cap');
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+let update = () => {}; let words = []; let post = {};
+
+function envFromSky(sky) { const s = new THREE.Scene(); const m = sky.clone(); m.material = sky.material.clone(); m.material.uniforms.sunCol.value = new THREE.Color(0, 0, 0); m.material.uniforms.glowCol.value = sky.material.uniforms.glowCol.value.clone().multiplyScalar(0.3); s.add(m); return pmrem.fromScene(s, 0, 0.1, 5000).texture; }
+function makeSun(dir, color, intensity, span = 40) {
+  const sun = new THREE.DirectionalLight(color, intensity); sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = c.bottom = -span; c.right = c.top = span; c.near = 1; c.far = 1400;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.userData.dir = dir.clone().normalize();
+  sun.follow = (p) => { sun.target.position.copy(p); sun.position.copy(p).addScaledVector(sun.userData.dir, 600); };
+  scene.add(sun, sun.target); return sun;
+}
+function composerFor({ dof, ao = true, bloom = [0.45, 0.6, 0.85], grade = {} }) {
+  grade = { sat: 1.06, con: 1.06, vig: 0.28, tint: [1, 1, 1], ...grade };
+  const comp = new EffectComposer(renderer); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(Wd, Hd);
+  comp.addPass(new RenderPass(scene, camera));
+  if (ao) { const g = new GTAOPass(scene, camera, Wd, Hd); g.blendIntensity = 0.85; comp.addPass(g); }
+  if (dof) { post.bokeh = new BokehPass(scene, camera, { focus: 10, aperture: dof, maxblur: 0.008 }); comp.addPass(post.bokeh); }
+  comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c.rgb * min(1.0, 12.0 / max(m, 1e-4)), c.a); }' }));
+  comp.addPass(new UnrealBloomPass(new THREE.Vector2(Wd, Hd), ...bloom));
+  comp.addPass(new OutputPass());
+  comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: grade.sat }, con: { value: grade.con }, vig: { value: grade.vig }, tint: { value: new THREE.Vector3(...grade.tint) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, vig; uniform vec3 tint; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat);
+        c = clamp(((c * tint) - 0.5) * con + 0.5, 0.0, 1.0); c = c*c*(3.0-2.0*c)*0.25 + c*0.75;
+        vec2 q = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
+        gl_FragColor = vec4(c, 1.0); }` }));
+  return comp;
+}
+const shake = (t, amt) => new THREE.Vector3(Math.sin(t * 37.1) + Math.sin(t * 23.3) * 0.6, Math.sin(t * 31.7 + 1) + Math.sin(t * 19.9) * 0.5, Math.sin(t * 29.3 + 2) * 0.5).multiplyScalar(amt);
+function autoWords(text, t0, t1) { const ws = text.split(' '); const tot = ws.reduce((s, w) => s + w.length + 2, 0); let acc = 0; const out = []; for (const w of ws) { out.push([t0 + (t1 - t0 - 0.25) * acc / tot, w]); acc += w.length + 2; } out.push([t1, '']); return out; }
+let CAP_T0 = 0;
+function setCaption(t) { t += CAP_T0; let w = ''; for (const [s, txt] of words) if (t >= s) w = txt; cap.textContent = w; }
+function sprite() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,240,200,0.8)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function conchGeometry() {
+  const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector2(Math.sin(t * Math.PI) * (0.08 + 0.32 * Math.pow(1 - t, 0.7)) + 0.01, t * 0.9 - 0.45)); }
+  const g = new THREE.LatheGeometry(pts, 24); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); const a = Math.atan2(p.getZ(i), p.getX(i)); const k = 1 + 0.12 * Math.sin(y * 40 + a * 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  g.computeVertexNormals(); return g;
+}
+// ======================= FILM: "Ngày Triều Kiệt" — environments + shots =======================
+import { STRIPES } from './character.js';
+const Q = new URLSearchParams(location.search);
+CAP_T0 = +(Q.get('t0') || 0);
+renderer.setPixelRatio(+(Q.get('pr') || 1.25));
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const flash = document.getElementById('flash');
+const fade = document.createElement('div'); fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3'; document.body.appendChild(fade);
+
+const TOD = {
+  noon: { sunDir: [-0.45, 0.7, 0.55], sky: { zenith: '#2C5FAE', horizon: '#BCD3E6', groundSky: '#6b6f6a', sunCol: '#FFF4E0', glowCol: '#FFE9C8', cloudLit: '#FFFFFF', cloudDark: '#8292AC', cover: 0.53 }, fog: ['#C3D2DD', 0.0006], sun: ['#FFF1DC', 3.4], env: 0.6, lit: 0, lamps: false },
+  morning: { sunDir: [0.55, 0.3, 0.78], sky: { zenith: '#4B78B8', horizon: '#F4D3B0', groundSky: '#6A5A50', sunCol: '#FFE9CC', glowCol: '#FFCB98', cloudLit: '#FFE6D0', cloudDark: '#7A7E9A', cover: 0.5 }, fog: ['#D9C6B8', 0.0006], sun: ['#FFD9B0', 3.0], env: 0.65, lit: 0.1, lamps: false },
+  dusk: { sunDir: [-0.6, 0.03, 0.8], sky: { zenith: '#1B2450', horizon: '#D9714A', groundSky: '#3A2A30', sunCol: '#FF9A60', glowCol: '#FF7040', cloudLit: '#E08A70', cloudDark: '#3E3150', cover: 0.5, sunSize: 1.3 }, fog: ['#7E5A60', 0.0007], sun: ['#FF9A6A', 1.7], env: 0.5, lit: 0.7, lamps: true },
+  wet: { sunDir: [-0.35, 0.5, 0.79], sky: { zenith: '#3B5E8F', horizon: '#A9BCC8', groundSky: '#55606A', sunCol: '#FFF4E0', glowCol: '#FFF0D8', cloudLit: '#F4F4F4', cloudDark: '#69768A', cover: 0.66 }, fog: ['#A7B6C0', 0.0009], sun: ['#FFF1DC', 2.8], env: 0.6, lit: 0, lamps: false },
+};
+function skyAndSun(tod) {
+  const P = TOD[tod]; const sunDir = V3(...P.sunDir).normalize();
+  const sky = W.makeSky({ sunDir, ...P.sky }); scene.add(sky); scene.environment = envFromSky(sky); scene.environmentIntensity = P.env;
+  scene.fog = new THREE.FogExp2(P.fog[0], P.fog[1]);
+  const sun = makeSun(sunDir, P.sun[0], P.sun[1], 40);
+  return { P, sky, sun, sunDir };
+}
+// ---------- characters ----------
+const KID = () => HERO();
+const SU = () => makeAvatar(CAST.friend || { skin: '#F1C9A5', shirt: '#F2B33D', pants: '#3E5C8A', hair: '#2B1B12', hairStyle: 'bun', shoe: '#ECEBE6' });
+const TU = () => { const e = CAST.elder || { skin: '#D9A77E', stripes: ['#F2EEE6', '#24375C'], pants: '#4A4A4A', hair: '#D8D8D8', hairStyle: 'beret', capColor: '#2b2b33', shoe: '#3a2a20' }; return makeAvatar({ ...e, shirtTex: e.stripes ? STRIPES(...e.stripes) : undefined }); };
+const add = (a, x, y, z, ry = 0, face) => { a.root.position.set(x, y, z); a.root.rotation.y = ry; if (face) a.setFace(face); scene.add(a.root); return a; };
+function folk(n, R, place) { const out = []; const ex = ['neutral', 'happy', 'happy', 'neutral', 'surprised'];
+  for (let i = 0; i < n; i++) { const a = makeAvatar(randomStyle(R)); const [x, z, ry] = place(i, R); a.root.position.set(x, 0, z); a.root.rotation.y = ry; a.setFace(ex[Math.floor(R() * ex.length)]); a.cfg = { ph: R() * 6.28, sp: 0.6 + R() * 0.8, x, z, ry }; scene.add(a.root); out.push(a); } return out; }
+const idle = (a, t, extra = {}) => { const c = a.cfg || { ph: 0, sp: 1 }; a.pose({ breathe: Math.sin(t * 2 * c.sp + c.ph), armL: Math.sin(t * c.sp + c.ph) * 0.05, armR: -0.05, headY: Math.sin(t * 0.8 * c.sp + c.ph) * 0.25, ...extra }); };
+function carry(carrier, onBack = true) { const tot = makeAvatar(randomStyle(W.rng(19))); tot.setFace('scared'); tot.root.scale.setScalar(0.5);
+  if (onBack) { tot.root.position.set(0, 2.6, -0.85); tot.pose({ armL: -1.2, armR: -1.2 }); tot.legs.forEach(l => { l.rotation.x = -1.3; }); }
+  carrier.body.add(tot.root); return tot; }
+function picnic(R, n, area) { const g = new THREE.Group(); const cols = ['#E35D5B', '#F2C14E', '#4E8FD0', '#F2EEE6', '#7FB069'];
+  for (let i = 0; i < n; i++) { const x = area.x0 + R() * (area.x1 - area.x0), z = area.z0 + R() * (area.z1 - area.z0);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 2.6), new THREE.MeshStandardMaterial({ map: STRIPES(cols[i % 5], '#F7F3EA', 6), roughness: 0.9 })); bl.position.set(x, area.y(x, z) + 0.05, z); bl.rotation.y = R() * 3; bl.receiveShadow = true; g.add(bl);
+    if (R() < 0.6) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2), new THREE.MeshStandardMaterial({ color: '#ddd' })); pole.position.set(x + 1, area.y(x, z) + 2.1, z); const can = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.0, 12, 1, true), new THREE.MeshStandardMaterial({ map: STRIPES(cols[(i + 2) % 5], '#FFFFFF', 4), side: THREE.DoubleSide, roughness: 0.8 })); can.position.set(x + 1, area.y(x, z) + 4.4, z); can.castShadow = true; g.add(pole, can); } }
+  scene.add(g); return g; }
+function makeRope() { const mat = new THREE.MeshStandardMaterial({ color: '#C9A46A', roughness: 0.9 }); const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.castShadow = true; scene.add(m);
+  m.set = (a, b, sag = 0.1, sway = 0) => { const pts = []; for (let i = 0; i <= 24; i++) { const k = i / 24; const p = a.clone().lerp(b, k); p.x += Math.sin(k * Math.PI) * sway; p.z += Math.sin(k * Math.PI) * sag * a.distanceTo(b) * 0.1; pts.push(p); } m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.09, 6); }; return m; }
+function sprayBurst(n, origin, spread = 40, up = 45) { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.8, map: sprite(), color: new THREE.Color(1.4, 1.5, 1.55), transparent: true, opacity: 0.55, depthWrite: false })); pts.frustumCulled = false; scene.add(pts);
+  const R = W.rng(13); const s = Array.from({ length: n }, () => [R(), R(), R(), R()]);
+  pts.at = (tt) => { pts.visible = tt > 0; if (tt <= 0) return; for (let i = 0; i < n; i++) { const [a, b, c, d] = s[i]; const k = tt * (0.6 + b * 0.6); p[i * 3] = origin.x + (a - 0.5) * spread * (0.4 + k); p[i * 3 + 1] = origin.y + (up * (0.6 + c * 0.6)) * k - 12 * k * k; p[i * 3 + 2] = origin.z + (d - 0.3) * 18 * k; } g.attributes.position.needsUpdate = true; pts.material.opacity = 0.55 * clamp01(2.5 - tt * 0.6); };
+  return pts; }
+function rain(n, center, size = 60, h = 40) { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 6); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const L = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(1.3, 1.35, 1.4), transparent: true, opacity: 0.45 })); L.frustumCulled = false; scene.add(L);
+  const R = W.rng(31); const s = Array.from({ length: n }, () => [R(), R(), R()]);
+  L.at = (t, amt = 1) => { for (let i = 0; i < n; i++) { const [a, b, c] = s[i]; const y = center.y + h - ((t * (22 + c * 10) + b * h) % h); const x = center.x + (a - 0.5) * size, z = center.z + (c - 0.5) * size; p.set([x, y, z, x + 0.05, y - 1.1, z], i * 6); } g.attributes.position.needsUpdate = true; L.material.opacity = 0.45 * amt; };
+  return L; }
+
+// ---------- environment: cliff town (promenade on top, seabed 80 below) ----------
+async function envCliff(tod, { lightsOn = 0 } = {}) {
+  const S = skyAndSun(tod); const D = -80, L = -0.2;
+  const cob = W.cobbleTextures(); cob.map.repeat.set(120, 8); cob.normal.repeat.set(120, 8);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(480, 32), new THREE.MeshStandardMaterial({ map: cob.map, normalMap: cob.normal, roughness: tod === 'wet' ? 0.35 : 0.8 })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -16); ground.receiveShadow = true; scene.add(ground);
+  scene.add(W.makeRailing({ x0: -220, x1: 220, z: -0.8 }));
+  const lamps = W.makeLampsAndBunting({ x0: -208, x1: 208, z: -9, step: 16, lit: S.P.lamps }); scene.add(lamps.group);
+  scene.add(W.makeTown({ x0: -230, x1: 230, z: -27, seed: 21, litChance: S.P.lit }));
+  scene.add(W.makePines([[-60, 0, -48], [-10, 0, -50], [40, 0, -47]]));
+  const cliff = W.makeCliff({ width: 700, height: -D + 2, seg: [520, 110], z: 0, top: 0, ladders: [-150, -98, -46, 6, 58, 110], lights: true, bulbR: 0.24, bulbEvery: 2, seed: 9 }); scene.add(cliff);
+  cliff.userData.setLights(() => lightsOn);
+  const Hs0 = W.heightFn(8, []); const Hs = (x, z) => Hs0(x, z) * 0.8 + 0.15 - Math.max(0, z - 420) * 0.0045 + Math.max(0, 30 - z) * 0.02;
+  scene.add(W.makeTerrain({ H: Hs, size: 260, seg: 720, cx: -95, cz: 80, water: L, yOff: D, dry: '#B8916A', wet: '#6B5040', deep: '#4b3a30' }));
+  scene.add(W.makeTerrain({ H: Hs, size: 9000, seg: 420, cx: 0, cz: 2500, water: L, yOff: D - 0.2, ripples: 0, dry: '#B8916A', wet: '#6B5040', deep: '#4b3a30' }));
+  const pools = W.makePools({ size: 14000, cz: 3000, y: D + L, color: '#8a8f99' }); pools.material.roughness = 0.12; pools.material.envMapIntensity = 1.8; scene.add(pools);
+  scene.add(W.scatter({ H: Hs, cx: -95, cz: 62, radius: 60, count: 2400, water: L, yOff: D, seed: 12 }));
+  // switch box beside ladder 6
+  const box = new THREE.Group(); box.position.set(9.5, 0, -2.4);
+  const metal = new THREE.MeshStandardMaterial({ color: '#2F5D50', roughness: 0.5, metalness: 0.4 });
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.0, 0.3), metal); post.position.y = 1.5; const cab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.8, 0.7), metal); cab.position.y = 3.6;
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 0.05), new THREE.MeshStandardMaterial({ color: '#D9C27A', roughness: 0.4, metalness: 0.6 })); plate.position.set(0, 3.6, -0.37);
+  const lever = new THREE.Group(); lever.position.set(0, 3.7, -0.42); const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9), new THREE.MeshStandardMaterial({ color: '#888', metalness: 0.8, roughness: 0.3 })); rod.position.y = 0.45; const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshStandardMaterial({ color: '#C8322C', roughness: 0.4 })); knob.position.y = 0.92; lever.add(rod, knob); lever.rotation.x = 0.5;
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.05, 0.05) })); lamp.position.set(0.5, 4.3, -0.38);
+  box.add(post, cab, plate, lever, lamp); box.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(box);
+  box.setOn = (k) => { lever.rotation.x = lerp(0.5, -0.6, k); lamp.material.color.setRGB(lerp(0.2, 0.3, k), lerp(0.05, 3.0, k), lerp(0.05, 0.6, k)); };
+  // lighthouse
+  const lh = new THREE.Group(); lh.position.set(-34, 0, -13);
+  const bands = W.canvasTexture(64, 512, (g, w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#C8322C' : '#F4F0E8'; g.fillRect(0, i * h / 6, w, h / 6); } });
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.4, 26, 32), new THREE.MeshStandardMaterial({ map: bands, roughness: 0.7 })); tower.position.y = 13;
+  const gal = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.5, 32), new THREE.MeshStandardMaterial({ color: '#2b2b2b' })); gal.position.y = 26.2;
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3, 16), new THREE.MeshPhysicalMaterial({ color: '#FFE9B0', emissive: '#FFC870', emissiveIntensity: 0.6, roughness: 0.1 })); glass.position.y = 28;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.4, 32), new THREE.MeshStandardMaterial({ color: '#C8322C', roughness: 0.5 })); cap.position.y = 30.7;
+  lh.add(tower, gal, glass, cap); lh.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(lh);
+  const LAD = cliff.userData.ladders;
+  const onLadder = (a, lx, y, phase, look = 0, lookX = null) => { const ld = LAD[lx]; a.root.position.set(lx, y, ld.zAt(y + 3) + 1.05); a.root.rotation.y = Math.PI; const sw = Math.sin(phase) * 0.6;
+    a.pose({ walk: 0.6, phase, armL: -2.75 + 0.3 * Math.sin(phase) + sw * 0.75, armR: -2.75 - 0.3 * Math.sin(phase) - sw * 0.75, headX: lookX ?? (look ? -0.55 : 0.15), headY: look }); };
+  const seabedY = (x, z) => D + Hs(x, z);
+  return { ...S, D, L, Hs, cliff, LAD, box, lh, onLadder, seabedY, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; } };
+}
+// ---------- environment: out on the seabed (cliff 700 away) ----------
+async function envSea(tod, { lightsOn = 0 } = {}) {
+  const S = skyAndSun(tod);
+  const H = W.heightFn(3, [{ x: 0, z: 0, r: 5, h: 0.32 }, { x: -12, z: -18, r: 3, h: 0.25 }]); const L = -0.2;
+  scene.add(W.makeTerrain({ H, size: 170, seg: 640, cx: 0, cz: -45, water: L }));
+  scene.add(W.makeTerrain({ H, size: 2600, seg: 360, cx: 0, cz: -500, water: L, yOff: -0.18, ripples: 0 }));
+  const pools = W.makePools({ size: 2600, cz: -500, y: L, transmission: true, color: '#9FB7B8' }); scene.add(pools);
+  scene.add(W.scatter({ H, cx: 0, cz: -10, radius: 38, count: 2600, water: L, seed: 7 }));
+  scene.add(W.makePosts([-34, -30], [-9, -95], 16, H));
+  const top = 52;
+  const cliff = W.makeCliff({ width: 1800, height: top + 2, seg: [500, 90], z: -700, top, ladders: [-180, -120, -64, -10, 46, 102, 170, 240], seed: 5, lights: true, bulbR: 1.1, bulbEvery: 3 }); scene.add(cliff);
+  cliff.userData.setLights(() => lightsOn);
+  scene.add(W.makeTown({ x0: -520, x1: 520, z: -725, y: top, seed: 11, litChance: S.P.lit }));
+  scene.add(W.makePines([[-150, top, -712], [-40, top, -715], [60, top, -710], [190, top, -714], [300, top, -711]]));
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(1500, 60), new THREE.MeshStandardMaterial({ color: '#7E9A4A', roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.set(0, top - 0.05, -725); scene.add(grass);
+  S.sun.follow(V3(0, 0, -6));
+  return { ...S, H, L, pools, cliff, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; pools.userData.nm.offset.set(t * 0.01, t * 0.006); } };
+}
+function addWave(E, H = 90) { const wmat = W.waterMaterial({ sunDir: E.sunDir, sky: '#BCD3E6', fogColor: E.P.fog[0], fogDensity: E.P.fog[1], foamBase: 0.045 }); const wave = W.makeWave({ width: 3000, H, mat: wmat }); scene.add(wave);
+  wave.place = (z, s, y = -0.4) => { wave.position.set(0, y, z); wave.scale.set(1, s, s); }; return wave; }
+// conch + sparkles helper
+function makeConch() { const c = new THREE.Mesh(conchGeometry(), new THREE.MeshPhysicalMaterial({ color: '#F3C3B6', roughness: 0.35, clearcoat: 0.6, sheen: 0.4 })); c.scale.setScalar(1.15); c.castShadow = true; return c; }
+// ---------- environment: bedroom at night ----------
+async function envRoom() {
+  scene.background = new THREE.Color('#0B1022');
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.12; renderer.toneMappingExposure = 1.0;
+  const wood = W.canvasTexture(512, 512, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#7A5534' : '#80593A'; g.fillRect(0, i * h / 16, w, h / 16); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, i * h / 16, w, 2); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(2, 2);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.7 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const wallM = new THREE.MeshStandardMaterial({ color: '#B7C4D6', roughness: 0.95 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(16, 10, 0.4), wallM); back.position.set(0, 5, -6); back.receiveShadow = true; scene.add(back);
+  const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 10, 16), wallM); side.position.set(-7, 5, 0); side.receiveShadow = true; scene.add(side);
+  // window with night sea + moon
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2), new THREE.MeshBasicMaterial({ map: W.canvasTexture(512, 384, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0E1A3A'); gr.addColorStop(0.62, '#2A3F70'); gr.addColorStop(0.63, '#16284A'); gr.addColorStop(1, '#0A1428'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#F4F1DE'; g.beginPath(); g.arc(360, 90, 34, 0, 7); g.fill(); g.fillStyle = 'rgba(244,241,222,0.25)'; for (let i = 0; i < 18; i++) g.fillRect(330 + Math.sin(i) * 30, 245 + i * 7, 60 - i * 2, 2); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect((i * 97) % w, (i * 53) % 200, 2, 2); } }) }));
+  win.material.color = new THREE.Color(1.6, 1.6, 1.7); win.position.set(1.5, 5.4, -5.78); scene.add(win);
+  const frameM = new THREE.MeshStandardMaterial({ color: '#E8E1D3' }); for (const [w, h, x, y] of [[4.6, 0.25, 1.5, 7.1], [4.6, 0.25, 1.5, 3.7], [0.25, 3.6, -0.6, 5.4], [0.25, 3.6, 3.6, 5.4], [0.15, 3.4, 1.5, 5.4]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.2), frameM); f.position.set(x, y, -5.7); scene.add(f); }
+  const moon = new THREE.DirectionalLight('#9DB4FF', 1.1); moon.position.set(4, 9, -14); moon.target.position.set(-1, 1.5, 0); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const mc = moon.shadow.camera; mc.left = mc.bottom = -10; mc.right = mc.top = 10; scene.add(moon, moon.target);
+  const lampL = new THREE.PointLight('#FFB868', 6, 12, 2); lampL.position.set(-4.5, 3.4, 1.5); lampL.castShadow = true; scene.add(lampL);
+  const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 0.7, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#F5D7A8', emissive: '#FFB060', emissiveIntensity: 1.2, side: THREE.DoubleSide })); lampShade.position.copy(lampL.position); scene.add(lampShade);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 1.6), new THREE.MeshStandardMaterial({ color: '#6B4A33' })); table.position.set(-4.5, 1.2, 1.5); scene.add(table);
+  // bed
+  const bedM = new THREE.MeshStandardMaterial({ color: '#5A4030', roughness: 0.8 }); const bed = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.4, 8), bedM); bed.position.set(-1.2, 0.7, -1.6); bed.castShadow = bed.receiveShadow = true; scene.add(bed);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.6, 7.8), new THREE.MeshStandardMaterial({ color: '#EDE7DC', roughness: 0.95 })); mattress.position.set(-1.2, 1.7, -1.6); mattress.receiveShadow = true; scene.add(mattress);
+  const blanket = new THREE.Mesh(new THREE.BoxGeometry(4.15, 1.6, 5.0), new THREE.MeshStandardMaterial({ map: STRIPES('#3E6FA8', '#F2EEE6', 8), roughness: 0.95 })); blanket.position.set(-1.2, 2.3, 0.2); blanket.castShadow = blanket.receiveShadow = true; scene.add(blanket);
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.7, 1.6), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.95 })); pillow.position.set(-1.2, 2.35, -4.6); pillow.castShadow = pillow.receiveShadow = true; scene.add(pillow);
+  return { anim: () => {} };
+}
+
+// ---------- shots ----------
+const SH = {};
+const camAt = (p, l) => { camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(l); };
+
+// V1 / V2: the sea is gone — drone over the seabed
+SH.V1 = { env: ['cliff', 'morning'], fov: 50, bloom: [0.5, 0.5, 0.88], async setup(E) { return (t) => { const k = t / 2.8; camAt(V3(lerp(-20, -36, k), lerp(-66, -70, k), lerp(60, 150, k)), V3(lerp(-30, -50, k), -74, lerp(400, 500, k))); }; } };
+SH.V2 = { env: ['cliff', 'morning'], fov: 55, bloom: [0.5, 0.5, 0.88], async setup(E) { const R = W.rng(4); const people = folk(26, R, (i, R) => { const x = -60 + R() * 120, z = 30 + R() * 90; return [x, z, R() * 6.28]; }); people.forEach(a => a.root.position.y = E.seabedY(a.cfg.x, a.cfg.z));
+  return (t) => { people.forEach(a => { const c = a.cfg; const x = c.x + Math.sin(c.ry) * 2 * t, z = c.z + Math.cos(c.ry) * 2 * t; a.root.position.set(x, E.seabedY(x, z), z); a.pose({ walk: 1, phase: t * 7 + c.ph }); });
+    const k = ease(t / 3); camAt(V3(lerp(70, 40, k), lerp(40, 30, k), lerp(160, 130, k)), V3(lerp(0, -10, k), -55, lerp(30, 20, k))); }; } };
+// C1: town climbs down at morning (B2-style drone)
+SH.C1 = { env: ['cliff', 'morning', { lightsOn: 0 }], fov: 52, bloom: [0.5, 0.5, 0.88], async setup(E) { const R = W.rng(61), cl = [];
+  for (const lx of [-46, 6, 58]) for (let i = 0; i < 5; i++) { const a = makeAvatar(randomStyle(R)); a.setFace(['neutral', 'happy', 'happy'][Math.floor(R() * 3)]); a.cfg = { lx, y0: -9 - i * 13 - R() * 4, sp: 1.5 + R() * 0.5, ph: R() * 6.28 }; scene.add(a.root); cl.push(a); }
+  return (t) => { for (const a of cl) { const c = a.cfg; const y = Math.max(E.D + 4, c.y0 - c.sp * t); E.onLadder(a, c.lx, y, (c.y0 - y) / 0.9 * Math.PI + c.ph); }
+    const k = t / 3; camAt(V3(lerp(60, 14, k), lerp(-8, -14, k), lerp(78, 72, k)), V3(lerp(28, -18, k), lerp(-30, -36, k), 4)); }; } };
+// S1: picnic on the seabed
+SH.S1 = { env: ['sea', 'morning'], fov: 40, async setup(E) { const R = W.rng(8); picnic(R, 14, { x0: -30, x1: 30, z0: -40, z1: 10, y: E.H }); const p = folk(22, R, (i, R) => [-28 + R() * 56, -40 + R() * 48, R() * 6.28]); p.forEach(a => a.root.position.y = E.H(a.cfg.x, a.cfg.z));
+  return (t) => { p.forEach((a, i) => idle(a, t, i % 5 === 0 ? { armR: -2.5 + Math.sin(t * 6 + i) * 0.3 } : {})); const k = t / 2.5; camAt(V3(lerp(-22, 4, k), 9, 26), V3(lerp(-12, 6, k), 2, -14)); }; } };
+// P1/P2/P3: Cò on the promenade, afraid of heights
+SH.P1 = { env: ['cliff', 'noon'], fov: 45, async setup(E) { const kid = add(KID(), 4, 0, -2.2, 0, 'neutral'); const R = W.rng(9); const p = folk(20, R, (i, R) => [-30 + R() * 70, 30 + R() * 70, R() * 6.28]);
+  return (t) => { p.forEach(a => { const c = a.cfg; const x = c.x + Math.sin(c.ry) * 1.6 * t, z = c.z + Math.cos(c.ry) * 1.6 * t; a.root.position.set(x, E.seabedY(x, z), z); a.pose({ walk: 1, phase: t * 7 + c.ph }); });
+    kid.pose({ breathe: Math.sin(t * 2), armL: -0.6, armR: -0.6, headX: 0.45, headY: -0.1 }); E.sun.follow(V3(4, 0, -2));
+    const k = ease(t / 3.6); camAt(V3(lerp(6.5, 5.6, k), lerp(7.6, 7.0, k), lerp(-9, -7.2, k)), V3(lerp(3, 2.6, k), lerp(-10, -30, k), lerp(20, 36, k))); }; } };
+SH.P2 = { env: ['cliff', 'noon'], fov: 30, dof: 0.0005, async setup(E) { const kid = add(KID(), 4, 0, -2.2, 0, 'neutral');
+  return (t) => { kid.setFace(t < 1.7 ? 'neutral' : 'scared'); kid.pose({ breathe: Math.sin(t * (t < 1.7 ? 2 : 5)) * (t < 1.7 ? 1 : 2), armL: -0.6, armR: -0.6, headX: 0.25, headY: 0.05 }); E.sun.follow(V3(4, 0, -2));
+    const k = ease(t / 3.7); camAt(V3(4.9, lerp(4.2, 4.4, k), lerp(5.8, 4.6, k)).add(shake(t, t > 1.7 ? 0.01 : 0)), V3(4, 4.75, -2.2)); if (post.bokeh) post.bokeh.uniforms.focus.value = camera.position.distanceTo(V3(4, 4.7, -2)); }; } };
+SH.P3 = { env: ['cliff', 'noon'], fov: 40, async setup(E) { const R = W.rng(10); const p = folk(14, R, (i, R) => [-10 + R() * 30, 20 + R() * 40, R() * 6.28]); p.forEach(a => a.root.position.y = E.seabedY(a.cfg.x, a.cfg.z));
+  return (t) => { p.forEach(a => idle(a, t)); const z0 = E.LAD[6].zAt(0); const w = Math.sin(t * 1.7) * 0.6;
+    camera.fov = lerp(30, 62, ease(t / 3.2)); camera.updateProjectionMatrix();
+    camAt(V3(6 + w * 0.4, lerp(3.2, 1.6, ease(t / 3.2)), z0 + 1.4), V3(6.2 + w, -80, z0 + 9)); camera.rotateZ(Math.sin(t * 1.3) * 0.06); }; } };
+// E1..E4: dusk, the lamp job and Ông Tư's rule
+SH.E1 = { env: ['cliff', 'dusk'], fov: 34, async setup(E) { const kid = add(KID(), 9.6, 0, -4.4, 0, 'determined');
+  return (t) => { const pull = seg(t, 1.0, 1.5); E.box.setOn(pull); kid.pose({ armR: lerp(-1.7, -1.1, pull), armRz: 0.25, armL: -0.1, headX: -0.05 }); E.sun.follow(V3(9.5, 0, -3));
+    const k = ease(t / 2.5); camAt(V3(lerp(14.2, 13.4, k), 4.9, lerp(-5.6, -5.0, k)), V3(9.4, 3.8, -3.2)); }; } };
+SH.E2 = { env: ['cliff', 'dusk'], fov: 50, bloom: [0.7, 0.55, 0.8], async setup(E) { const R = W.rng(62), cl = [];
+  for (const lx of [-46, 6, 58]) for (let i = 0; i < 4; i++) { const a = makeAvatar(randomStyle(R)); a.setFace('happy'); a.cfg = { lx, y0: -70 + i * 14 + R() * 4, ph: R() * 6.28 }; scene.add(a.root); cl.push(a); }
+  return (t) => { const prog = seg(t, 0.2, 2.6) * 84; E.cliff.userData.setLights(y => clamp01((prog - (0 - y)) / 6)); for (const a of cl) { const c = a.cfg; E.onLadder(a, c.lx, c.y0 + 1.3 * t, t * 8 + c.ph); }
+    const k = t / 3.2; camAt(V3(lerp(58, 46, k), lerp(-24, -28, k), lerp(120, 104, k)), V3(lerp(4, 0, k), -40, 0)); }; } };
+SH.E3 = { env: ['cliff', 'dusk', { lightsOn: 1 }], fov: 36, async setup(E) { E.box.setOn(1); const kid = add(KID(), 8.0, 0, -4.4, Math.PI / 2 - 0.3, 'surprised'); const tu = add(TU(), 12.6, 0, -4.2, -Math.PI / 2 + 0.3, 'determined');
+  return (t) => { const raise = seg(t, 0.4, 0.9); tu.pose({ breathe: Math.sin(t * 2), armR: lerp(0, -2.3, raise), armRz: 0.1, headY: 0.1 }); kid.pose({ breathe: Math.sin(t * 2.4), headX: -0.12 }); E.sun.follow(V3(10, 0, -4));
+    const k = ease(t / 2.8); camAt(V3(10.3, lerp(4.6, 4.5, k), lerp(-13.5, -12.2, k)), V3(10.3, 3.9, -3.6)); }; } };
+const tuClose = (sepia) => ({ env: ['cliff', 'dusk', { lightsOn: 1 }], fov: 28, dof: 0.0005, grade: sepia ? { sat: 0.25, con: 1.1, vig: 0.55, tint: [1.12, 1.0, 0.82] } : { vig: 0.45 }, async setup(E) { E.box.setOn(1); const tu = add(TU(), 12.6, 0, -4.2, -Math.PI / 2 + 0.35, 'determined');
+  return (t) => { tu.pose({ breathe: Math.sin(t * 2), armR: -2.3, armRz: 0.1, headY: 0.05, headX: -0.05 }); E.sun.follow(V3(12, 0, -4)); const k = ease(t / 3);
+    camAt(V3(lerp(8.4, 8.9, k), 4.9, lerp(-2.6, -2.9, k)), V3(12.5, 4.75, -4.1)); if (post.bokeh) post.bokeh.uniforms.focus.value = camera.position.distanceTo(V3(12.4, 4.7, -4.1)); }; } });
+SH.E4 = tuClose(false); SH.E4b = tuClose(true);
+// M1..M3: morning, Su drags Cò down
+SH.M1 = { env: ['cliff', 'morning'], fov: 38, async setup(E) { const kid = add(KID(), 4.0, 0, -2.6, Math.PI / 2 - 0.25, 'scared'); const su = add(SU(), 7.6, 0, -2.2, -Math.PI / 2 + 0.25, 'happy');
+  return (t) => { const tug = Math.sin(t * 5) * 0.5 + 0.5; su.pose({ breathe: Math.sin(t * 3), armR: -1.35, armL: -1.2, headY: 0.1 }); su.root.position.x = 7.6 + tug * 0.25; su.root.rotation.z = -0.08 * tug;
+    kid.pose({ breathe: Math.sin(t * 5) * 2, armL: -1.2, armR: 0.1, headX: 0.1, headY: 0.4 }); kid.root.rotation.z = 0.1; kid.root.position.x = 4.0 + tug * 0.25; E.sun.follow(V3(6, 0, -2));
+    const k = ease(t / 4.7); camAt(V3(lerp(5.6, 5.8, k), 4.3, lerp(-11.5, -9.8, k)), V3(5.8, 3.6, -2.4)); }; } };
+SH.M2 = { env: ['cliff', 'morning'], fov: 44, async setup(E) { const kid = KID(); scene.add(kid.root); kid.setFace('shut'); const su = SU(); scene.add(su.root); su.setFace('happy');
+  return (t) => { const y = -6 - 0.8 * t; E.onLadder(kid, 6, y, t * 3.2, 0.5); E.onLadder(su, 6, y + 7.5, t * 3.2 + 1, 0.4, 0.7); const z = E.LAD[6].zAt(y);
+    E.sun.follow(V3(6, y, z)); camAt(V3(13, y + 4.5, z + 7.5), V3(6, y + 3.2, z)); }; } };
+SH.M3 = { env: ['cliff', 'morning'], fov: 40, async setup(E) { const kid = KID(); scene.add(kid.root); const zb = E.LAD[6].zAt(E.D + 6) + 1.05; const yg = E.seabedY(6, zb + 0.5);
+  return (t) => { const down = seg(t, 0, 1.1); const turn = seg(t, 1.3, 2.0); kid.root.position.set(6, lerp(yg + 2.2, yg, down), zb + turn * 1.2); kid.root.rotation.y = lerp(Math.PI, 0.2, turn);
+    kid.setFace(t < 1.2 ? 'shut' : 'happy'); kid.pose({ armL: lerp(-2.6, -0.4, turn), armR: lerp(-2.6, -0.5, turn), headY: Math.sin(t * 2) * 0.3 * turn, headX: -0.1 * turn }); E.sun.follow(V3(6, yg, zb));
+    camAt(V3(8.6, yg + lerp(0.9, 3.4, seg(t, 1.0, 2.6)), zb + 6.5), V3(6, yg + lerp(1.0, 3.6, seg(t, 1.0, 2.6)), zb)); }; } };
+// S2/S3: wonder on the seabed, the pink conch
+SH.S2 = { env: ['sea', 'noon'], fov: 40, async setup(E) { const kid = add(KID(), 0, 0, 0, 0, 'happy'); const su = add(SU(), 2.8, 0, 0, 0, 'happy');
+  return (t) => { for (const [a, x0, ph] of [[kid, -0.5, 0], [su, 2.6, 1.3]]) { const z = -6 + 1.9 * t, x = x0 + Math.sin(t + ph) * 0.3; a.root.position.set(x, E.H(x, z), z); a.root.rotation.y = Math.sin(t * 0.7 + ph) * 0.3; a.pose({ walk: 0.9, phase: t * 8 + ph, headY: Math.sin(t * 1.1 + ph) * 0.6, headX: 0.15 }); }
+    E.sun.follow(V3(1, 0, -2)); const k = t / 2.9; camAt(V3(lerp(6, 4.5, k), 3.8, lerp(9, 10.5, k) + 1.9 * t * 0.6), V3(1.2, 2.8, -4 + 1.9 * t)); }; } };
+SH.S3 = { env: ['sea', 'noon'], fov: 34, dof: 0.00035, async setup(E) { const kid = add(KID(), -1.3, 0, 0, Math.PI / 2 - 0.3, 'surprised'); const su = add(SU(), 1.7, 0, 0.2, -Math.PI / 2 + 0.3, 'happy'); kid.root.position.y = E.H(-1.3, 0); su.root.position.y = E.H(1.7, 0.2);
+  const conch = makeConch(); su.arms[1].userData.hand.add(conch); conch.position.set(0, -0.15, 0.25); conch.rotation.set(0.5, 0, -1.2);
+  const spark = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ size: 0.05, map: sprite(), color: new THREE.Color(2.4, 1.8, 0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(spark); const tmp = V3(0, 0, 0);
+  return (t) => { const give = t > 1.4; if (give && conch.parent !== kid.arms[1].userData.hand) { kid.arms[1].userData.hand.add(conch); }
+    const ear = seg(t, 2.4, 3.0); su.pose({ breathe: Math.sin(t * 2), armR: give ? -0.1 : lerp(-0.3, -1.4, seg(t, 0.2, 0.9)), headY: 0.1 }); kid.pose({ breathe: Math.sin(t * 2), armR: give ? lerp(-1.3, -2.9, ear) : -0.2, armRz: lerp(0, -0.55, ear), headY: lerp(0, -0.25, ear), headX: 0.05 });
+    kid.setFace(t < 2.6 ? 'surprised' : t < 4.0 ? 'neutral' : 'happy'); su.setFace(t > 2.2 && t < 3.6 ? 'singing' : 'happy');
+    kid.root.updateMatrixWorld(true); conch.getWorldPosition(tmp); const pa = spark.geometry.attributes.position; for (let i = 0; i < 90; i++) { const l = (t * 0.5 + i / 90) % 1, a = i * 2.4 + t; pa.setXYZ(i, tmp.x + Math.cos(a) * (0.2 + l * 0.6), tmp.y + l * 1.2, tmp.z + Math.sin(a) * (0.2 + l * 0.6)); } pa.needsUpdate = true; spark.material.opacity = seg(t, 3.0, 3.6) * 0.8;
+    E.sun.follow(V3(0, 0, 0)); const k = ease(t / 5.4); camAt(V3(lerp(0.4, -0.2, k), lerp(4.6, 4.9, k), lerp(9.5, 6.8, k)), V3(lerp(0.2, -0.6, k), 4.4, 0)); if (post.bokeh) post.bokeh.uniforms.focus.value = camera.position.distanceTo(V3(-0.6, 4.5, 0)); }; } };
+// S4..S9: the warning
+SH.S4 = { env: ['sea', 'noon'], fov: 7, async setup(E) { const wave = addWave(E); return (t) => { wave.place(lerp(660, 640, t / 2.3), lerp(0.42, 0.5, t / 2.3)); wave.userData.animate(t + 2); camAt(V3(0.5, 5.5 + Math.sin(t * 9) * 0.02, 0), V3(lerp(-6, 4, t / 2.3), 16, 640)); }; } };
+const seabedCrowd = (E, seed, n = 46) => { const R = W.rng(seed); picnic(R, 16, { x0: -70, x1: 50, z0: -150, z1: -40, y: E.H }); const p = folk(n, R, (i, R) => [-70 + R() * 120, -150 + R() * 110, Math.PI + (R() - 0.5) * 2]); p.forEach(a => a.root.position.y = E.H(a.cfg.x, a.cfg.z)); return p; };
+SH.S5 = { env: ['sea', 'noon'], fov: 44, async setup(E) { const p = seabedCrowd(E, 21); const wave = addWave(E);
+  return (t) => { p.forEach(a => idle(a, t)); wave.place(640, 0.55); wave.userData.animate(t + 4); const k = t / 3.3; camAt(V3(lerp(40, 30, k), lerp(46, 40, k), lerp(30, 20, k)), V3(-10, 0, lerp(-200, -230, k))); }; } };
+SH.S6 = { env: ['sea', 'noon'], fov: 30, async setup(E) { const kid = add(KID(), 0, 0, 0, Math.PI + 0.25, 'shout'); kid.root.position.y = E.H(0, 0);
+  return (t) => { kid.pose({ breathe: Math.sin(t * 6) * 2, armL: -1.75, armR: -1.75, armLz: -0.45, armRz: 0.45, headX: -0.15 }); E.sun.follow(V3(0, 0, 0)); camAt(V3(-1.2, 4.6, -5.6).add(shake(t, 0.03)), V3(0, 4.7, 0)); }; } };
+SH.S7 = { env: ['sea', 'noon'], fov: 40, async setup(E) { const kid = add(KID(), 0, 0, 0, Math.PI, 'shout'); kid.root.position.y = E.H(0, 0); const p = seabedCrowd(E, 22);
+  return (t) => { kid.pose({ armL: -1.75, armR: -1.75, armLz: -0.45, armRz: 0.45 }); p.forEach(a => idle(a, t)); const k = ease(t / 2.7); camAt(V3(lerp(8, 18, k), lerp(6, 14, k), lerp(14, 26, k)), V3(-4, 2, lerp(-20, -50, k))); }; } };
+SH.S8 = { env: ['sea', 'noon'], fov: 40, async setup(E) { const kid = add(KID(), 0, 0, 0, 0.3, 'scared'); const su = add(SU(), 2.2, 0, 0.6, -1.2, 'determined');
+  return (t) => { const sx = 2.2 + 6.5 * Math.max(0, t - 0.3), sz = 0.6 - 2 * Math.max(0, t - 0.3); su.root.position.set(sx, E.H(sx, sz), sz); su.root.rotation.y = Math.PI / 2 + 0.3; su.pose({ walk: t > 0.3 ? 1.3 : 0, phase: t * 13 });
+    const turn = seg(t, 1.6, 2.4); kid.root.rotation.y = lerp(0.3, Math.PI, turn); kid.root.position.y = E.H(0, 0); kid.setFace(t < 1.7 ? 'scared' : 'determined'); kid.pose({ breathe: Math.sin(t * 4) * 2, headY: lerp(0.6, 0, turn) });
+    E.sun.follow(V3(2, 0, 0)); const k = ease(t / 3.6); camAt(V3(lerp(-3, -5, k), 4.6, lerp(9, 8, k)), V3(lerp(1, 0, k), 3.6, 0)); }; } };
+SH.S9 = { env: ['sea', 'noon'], fov: 42, async setup(E) { const p = seabedCrowd(E, 23); const su = add(SU(), -10, 0, -60, Math.PI, 'shout');
+  return (t) => { p.forEach(a => idle(a, t)); const x = -10 + 5 * t, z = -60 - 2 * t; su.root.position.set(x, E.H(x, z), z); su.root.rotation.y = Math.PI / 2 + Math.sin(t * 3) * 0.3; su.pose({ walk: 1.2, phase: t * 12, armL: -2.8 + Math.sin(t * 9) * 0.4, armR: -2.8 - Math.sin(t * 9) * 0.4 });
+    E.sun.follow(V3(x, 0, z)); camAt(V3(x - 4, 7, z + 17), V3(x + 2, 3, z - 4)); }; } };
+// C2..C7: the climb to the switch
+SH.C2 = { env: ['cliff', 'noon'], fov: 50, async setup(E) { return (t) => { const k = ease(t / 3.5); const zb = E.LAD[6].zAt(E.D + 4); camAt(V3(12, E.D + 3, zb + 34), V3(6, lerp(E.D + 8, 6, k), lerp(zb, 0, k))); }; } };
+SH.C3 = { env: ['cliff', 'noon'], fov: 44, async setup(E) { const kid = add(KID(), 6, 0, 40, Math.PI, 'scared'); const zb = E.LAD[6].zAt(E.D + 5) + 2.2;
+  return (t) => { const run = seg(t, 0, 1.6), z = lerp(34, zb, run); kid.root.position.set(6, E.seabedY(6, z), z); kid.pose({ walk: 1.3 * (1 - seg(t, 1.3, 1.7)), phase: t * 13, headX: lerp(0, -0.75, seg(t, 1.6, 2.2)), breathe: Math.sin(t * 6) * 2 });
+    E.sun.follow(V3(6, E.D, z)); camAt(V3(9.5, E.D + lerp(4.5, 2.5, seg(t, 1.5, 3)), lerp(46, zb + 9, seg(t, 0, 2.4))), V3(6, lerp(E.D + 4, E.D + 24, seg(t, 1.6, 3.1)), zb - 4)); }; } };
+SH.C4 = { env: ['cliff', 'noon'], fov: 40, async setup(E) { const kid = KID(); scene.add(kid.root); kid.setFace('determined');
+  return (t) => { const y = E.D + 2 + 1.6 * t; E.onLadder(kid, 6, y, t * 6, 0.7, 0.1); const z = E.LAD[6].zAt(y); E.sun.follow(V3(6, y, z)); camAt(V3(14, y + 6, z + 10), V3(6, y + 3.5, z)); }; } };
+SH.C5 = { env: ['cliff', 'noon'], fov: 48, async setup(E) { const kid = KID(); scene.add(kid.root); kid.setFace('determined');
+  return (t) => { const y = -62 + 12 * t; E.onLadder(kid, 6, y, t * 14, 0.3, 0); const z = E.LAD[6].zAt(y); E.sun.follow(V3(6, y, z)); camAt(V3(14, y + 3.5, z + 11).add(shake(t, 0.05)), V3(6, y + 3, z)); }; } };
+SH.C6 = { env: ['cliff', 'noon'], fov: 34, async setup(E) { const kid = add(KID(), 9.6, 0, -4.4, 0, 'determined');
+  return (t) => { const pull = seg(t, 0.5, 0.9); E.box.setOn(pull); kid.pose({ breathe: Math.sin(t * 7) * 2, armR: lerp(-1.7, -1.1, pull), armRz: 0.25, armL: -0.1, headX: -0.05 }); E.sun.follow(V3(9.5, 0, -3));
+    camAt(V3(13.6, 4.9, -5.4).add(shake(t, 0.02 + 0.1 * Math.max(0, 1 - Math.abs(t - 0.75) * 4))), V3(9.4, 3.8, -3.2)); }; } };
+SH.C7 = { env: ['cliff', 'noon'], fov: 52, bloom: [0.9, 0.55, 0.75], async setup(E) { const R = W.rng(77); const p = folk(18, R, (i, R) => [-60 + R() * 120, 60 + R() * 60, Math.PI + (R() - 0.5)]); p.forEach(a => a.root.position.y = E.seabedY(a.cfg.x, a.cfg.z));
+  return (t) => { const prog = seg(t, 0.1, 1.8) * 84; E.cliff.userData.setLights(y => clamp01((prog - (0 - y)) / 5)); p.forEach(a => idle(a, t)); const k = ease(t / 3.8); camAt(V3(lerp(20, 14, k), lerp(-62, -58, k), lerp(150, 135, k)), V3(lerp(0, -4, k), -36, 0)); }; } };
+// S10: they look up, then turn to the sea
+SH.S10 = { env: ['sea', 'noon', { lightsOn: 1 }], fov: 40, bloom: [0.8, 0.55, 0.78], async setup(E) { const R = W.rng(24); const p = folk(30, R, (i, R) => [-25 + R() * 50, -20 + R() * 40, R() * 6.28]); p.forEach(a => a.root.position.y = E.H(a.cfg.x, a.cfg.z)); const wave = addWave(E);
+  return (t) => { const look = seg(t, 0.3, 1.2), turn = seg(t, 2.2, 3.0); wave.place(600, 0.75); wave.userData.animate(t + 8);
+    p.forEach((a, i) => { const d = i * 0.03; a.root.rotation.y = lerp(lerp(a.cfg.ry, Math.PI, seg(t, 0.3 + d, 1.0 + d)), 0, seg(t, 2.1 + d, 2.8 + d)); a.setFace(t < 2.6 + d ? 'surprised' : 'scared'); idle(a, t, { headX: -0.45 * look * (1 - turn) }); });
+    const k = ease(t / 3.7); camAt(V3(lerp(6, 4, k), 5.5, lerp(30, 26, k)), V3(0, lerp(8, 4, k), lerp(-100, -40, k))); }; } };
+// C8: the wall towers over the lighthouse
+SH.C8 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 58, async setup(E) { const wave = addWave(E, 90); const R = W.rng(5); const p = folk(8, R, (i, R) => [-40 + R() * 30, -4 - R() * 6, 0]);
+  return (t) => { wave.place(lerp(420, 330, t / 2.3), 1.35, E.D); wave.userData.animate(t + 10); p.forEach(a => idle(a, t, { headX: -0.4 })); p.forEach(a => a.setFace('scared'));
+    camAt(V3(-22, 2.2, -22).add(shake(t, 0.06)), V3(-10, 26, 200)); }; } };
+SH.C9 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 50, bloom: [0.8, 0.55, 0.78], async setup(E) { const R = W.rng(64), cl = [];
+  for (const lx of [-98, -46, 6, 58]) for (let i = 0; i < 6; i++) { const a = makeAvatar(randomStyle(R)); a.setFace('scared'); a.cfg = { lx, y0: -76 + i * 11 + R() * 3, ph: R() * 6.28 }; scene.add(a.root); cl.push(a); }
+  return (t) => { for (const a of cl) { const c = a.cfg; E.onLadder(a, c.lx, c.y0 + 3.2 * t, t * 12 + c.ph); } const k = t / 2.3; camAt(V3(lerp(36, 26, k), lerp(-46, -42, k), lerp(78, 70, k)).add(shake(t, 0.08)), V3(-12, -36, 0)); }; } };
+// S11: Su carries a little one, the wave behind
+SH.S11 = { env: ['sea', 'noon'], fov: 46, async setup(E) { const su = add(SU(), 0, 0, 10, Math.PI, 'determined'); carry(su); const wave = addWave(E);
+  return (t) => { const z = 10 - 6.2 * t, x = Math.sin(t * 1.4) * 0.6; su.root.position.set(x, E.H(x, z), z); su.pose({ walk: 1.25, phase: t * 12, armL: -0.6, armR: -0.6, headX: -0.05 }); wave.place(lerp(110, 80, t / 3.7), 1.05); wave.userData.animate(t + 12);
+    E.sun.follow(V3(x, 0, z)); camAt(V3(1.2, 4.0, z - 11).add(shake(t, 0.07)), V3(0, 7, z + 30)); }; } };
+// C10/C11: the rope
+SH.C10 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 46, async setup(E) { const kid = KID(); scene.add(kid.root); const rope = makeRope(); const tmp = V3(0, 0, 0);
+  return (t) => { const y = -40; const z = E.LAD[6].zAt(y + 3) + 1.05; kid.root.position.set(6, y, z); kid.root.rotation.y = Math.PI - 1.1; kid.pose({ armL: -2.7, armR: lerp(-2.0, -0.6, seg(t, 0.3, 0.8)), armRz: 0.3, headX: 0.6, headY: -0.3 }); kid.setFace(t > 1.9 ? 'shout' : 'determined');
+    kid.root.updateMatrixWorld(true); kid.arms[1].userData.hand.getWorldPosition(tmp); const drop = seg(t, 0.4, 1.3); rope.set(tmp.clone(), V3(9, lerp(y, E.D + 1.5, drop), z + lerp(1, 8, drop)), 0.2, Math.sin(t * 3) * 0.6);
+    E.sun.follow(V3(6, y, z)); camAt(V3(12, y - 13, z + 13), V3(6.5, y + 0.5, z)); }; } };
+SH.C11 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 46, async setup(E) { const R = W.rng(66); const row = []; for (let i = 0; i < 6; i++) { const a = i === 2 ? TU() : makeAvatar(randomStyle(R)); a.setFace('determined'); add(a, 6.5 + (i % 2 ? 0.5 : -0.5), 0, -2.4 - i * 1.8, 0); row.push(a); }
+  const rope = makeRope();
+  return (t) => { const pull = Math.max(0, Math.sin(t * 5)); row.forEach((a, i) => { a.root.rotation.x = -0.25 - pull * 0.1; a.root.position.z = -2.4 - i * 1.8 - t * 0.9; a.pose({ armL: -1.4, armR: -1.4, walk: 0.5, phase: t * 5 + i }); });
+    rope.set(V3(6.5, 3.3, -2.4 - 5 * 1.8 - t * 0.9), V3(6.5, -30, E.LAD[6].zAt(-30) + 2.5), 0.05, 0); camAt(V3(1, 8.5, 4.5), V3(6.5, 1.5, -4)); }; } };
+// C12..C17: over the edge, the hit, the salt rain, the count
+SH.C12 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 40, async setup(E) { const kid = KID(); const su = SU(); scene.add(kid.root, su.root); kid.setFace('shut'); su.setFace('scared');
+  return (t) => { for (const [a, x, d] of [[kid, 5.2, 0], [su, 7.6, 0.15]]) { const k = seg(t, d, d + 1.1); a.root.position.set(x, 2.6 * Math.sin(Math.min(1, k) * Math.PI) * 0.8 + 2.4 * (1 - k), lerp(-0.2, -4.6, k)); a.root.rotation.set(lerp(-0.3, -Math.PI / 2, k), Math.PI, 0); a.pose({ armL: -2.6 * (1 - k), armR: -2.6 * (1 - k) }); }
+    camAt(V3(11.5, 1.4, -9.5), V3(6.4, 1.6, -2)); }; } };
+SH.C13 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 50, async setup(E) { const spray = sprayBurst(3200, V3(4, -40, 12), 70, 75); const R = W.rng(67); const p = folk(16, R, (i, R) => [-12 + R() * 26, -3 - R() * 6, Math.PI]);
+  return (t) => { spray.at(t - 0.05); p.forEach(a => { a.setFace('scared'); idle(a, t, { headX: -0.3, armL: -1.6, armR: -1.6 }); }); flash.style.opacity = String(Math.max(0, 1 - Math.abs(t - 0.25) / 0.25) * 0.55);
+    camAt(V3(-6, 3.2, -24).add(shake(t, 0.9 * Math.max(0, 1 - t / 1.4))), V3(4, 14, 0)); }; } };
+SH.C14 = { env: ['cliff', 'wet', { lightsOn: 1 }], fov: 42, async setup(E) { const rn = rain(2600, V3(5, 0, -8), 50, 30); const kid = add(KID(), 5.2, 0, -4.6, 0, 'shut'); const su = add(SU(), 7.6, 0, -4.8, 0, 'scared'); const R = W.rng(68); const p = folk(18, R, (i, R) => [-14 + R() * 32, -8 - R() * 10, R() * 6.28]);
+  return (t) => { rn.at(t, 1 - seg(t, 2.6, 4.0)); kid.root.rotation.x = lerp(-Math.PI / 2, 0, seg(t, 1.6, 2.6)); su.root.rotation.x = lerp(-Math.PI / 2, 0, seg(t, 1.9, 2.9)); kid.setFace(t > 2.6 ? 'surprised' : 'shut');
+    p.forEach(a => idle(a, t * 0.5, { armL: -2.2, armR: -2.2, armLz: -0.6, armRz: 0.6 })); const k = ease(t / 4.0); camAt(V3(lerp(14, 11, k), lerp(9, 6, k), lerp(-18, -16, k)), V3(6, 1.8, -5)); }; } };
+SH.C15 = { env: ['cliff', 'wet', { lightsOn: 1 }], fov: 40, async setup(E) { const R = W.rng(69); const row = []; for (let i = 0; i < 16; i++) { const a = makeAvatar(randomStyle(R)); a.setFace(i % 3 ? 'neutral' : 'happy'); add(a, -18 + i * 2.6, 0, -6 - (i % 2) * 1.4, 0); a.cfg = { ph: R() * 6, sp: 1 }; row.push(a); } const kid = add(KID(), 24, 0, -6, 0, 'happy'); const su = add(SU(), 26.4, 0, -7.2, 0, 'happy'); row.push(kid, su);
+  const tu = add(TU(), -16, 0, -2.4, -Math.PI / 2, 'determined');
+  return (t) => { const x = -16 + 9 * t; tu.root.position.x = x; tu.pose({ walk: 0.6, phase: t * 6, armR: -1.6 + Math.abs(Math.sin(t * 4)) * 0.3, headY: 0.9 }); row.forEach(a => idle(a, t)); tu.setFace(t > 4.4 ? 'happy' : 'determined');
+    camAt(V3(x + 2, 5.2, 7), V3(x + 4, 3.8, -5)); }; } };
+SH.C16 = { env: ['cliff', 'wet', { lightsOn: 1 }], fov: 32, dof: 0.0004, async setup(E) { const kid = add(KID(), 5.4, 0, -4.6, 0.5, 'panting'); const su = add(SU(), 7.8, 0, -4.4, -0.6, 'panting');
+  return (t) => { su.setFace(t < 1.2 ? 'panting' : 'surprised'); kid.setFace(t < 2.8 ? 'panting' : 'neutral'); su.pose({ breathe: Math.sin(t * 8) * 3, headX: 0.15 - 0.1 * seg(t, 1.0, 1.6), headY: -0.4 }); kid.pose({ breathe: Math.sin(t * 8 + 1) * 3, headX: 0.2, headY: lerp(0, 0.4, seg(t, 2.4, 3.2)) });
+    const k = ease(t / 4.4); camAt(V3(6.6, 4.8, lerp(4.5, 3.4, k)), V3(6.6, 4.6, -4.5)); if (post.bokeh) post.bokeh.uniforms.focus.value = camera.position.distanceTo(V3(6.6, 4.6, -4.5)); }; } };
+SH.P3b = { ...SH.P3, env: ['cliff', 'wet', { lightsOn: 1 }] };
+SH.C17 = { env: ['cliff', 'wet', { lightsOn: 1 }], fov: 30, dof: 0.0005, async setup(E) { const kid = add(KID(), 4, 0, -2.2, 0, 'neutral'); const su = add(SU(), 7.0, 0, -2.6, -0.4, 'happy');
+  return (t) => { kid.setFace(t < 0.9 ? 'scared' : 'happy'); kid.pose({ breathe: Math.sin(t * 2), armL: -0.6, armR: -0.6, headX: lerp(0.4, 0.05, seg(t, 0.6, 1.2)), headY: lerp(0, 0.5, seg(t, 0.9, 1.6)) }); su.pose({ breathe: Math.sin(t * 2), headY: -0.3 });
+    const k = ease(t / 3.9); camAt(V3(lerp(5.6, 5.4, k), 4.4, lerp(6.4, 5.4, k)), V3(4.6, 4.7, -2.2)); if (post.bokeh) post.bokeh.uniforms.focus.value = camera.position.distanceTo(V3(4, 4.7, -2.2)); }; } };
+// F1: every Ngày Triều Kiệt since — lights on at noon, the town cheering
+SH.F1 = { env: ['cliff', 'noon', { lightsOn: 1 }], fov: 50, bloom: [0.8, 0.55, 0.78], async setup(E) { const R = W.rng(70); const p = folk(40, R, (i, R) => [-40 + R() * 70, -2.2 - R() * 7, (R() - 0.5) * 0.6]); const kid = add(KID(), 4, 0, -2.2, 0.2, 'happy'); const su = add(SU(), 6.6, 0, -2.4, -0.2, 'happy'); const tu = add(TU(), 9.4, 0, -2.6, -0.3, 'happy');
+  return (t) => { p.forEach((a, i) => idle(a, t, i % 3 === 0 ? { armR: -2.7 + Math.sin(t * 8 + i) * 0.3, armL: -2.7 - Math.sin(t * 8 + i) * 0.3 } : { armR: -2.6 + Math.sin(t * 6 + i) * 0.3 })); [kid, su, tu].forEach((a, i) => idle(a, t, { armR: -2.7 + Math.sin(t * 7 + i) * 0.3 }));
+    const k = ease(t / 4.3); camAt(V3(lerp(8, 30, k), lerp(6, 24, k), lerp(-18, 26, k)), V3(lerp(4, -6, k), lerp(3, -24, k), lerp(-2, 4, k))); }; } };
+// R1: bedroom, the pink conch beside the pillow
+SH.R1 = { env: ['room'], fov: 34, bloom: [0.6, 0.6, 0.8], grade: { vig: 0.5 }, async setup(E) { const kid = KID(); scene.add(kid.root); kid.setFace('sleep'); kid.root.rotation.x = -Math.PI / 2; kid.root.position.set(-1.2, 2.95, -0.3); kid.pose({ armL: -0.2, armR: -0.2 });
+  const conch = makeConch(); conch.position.set(0.3, 2.95, -4.4); conch.rotation.set(1.2, 0.4, -0.6); scene.add(conch); const glow = new THREE.PointLight('#FFC46B', 0, 3, 2); glow.position.set(0.3, 3.3, -4.0); scene.add(glow);
+  return (t) => { glow.intensity = 1.2 + 0.8 * Math.sin(t * 1.6); kid.pose({ breathe: Math.sin(t * 1.4) * 2, armL: -0.2, armR: -0.2 }); const k = ease(t / 12.5);
+    camAt(V3(lerp(4.5, 1.6, k), lerp(5.8, 3.9, k), lerp(4.5, -1.4, k)), V3(lerp(-1.0, -0.4, k), 2.9, lerp(-3.4, -4.4, k))); fade.style.opacity = String(seg(t, 10.2, 12.4)); }; } };
+
+// ---------- build ----------
+const def = SH[shot];
+const envName = def.env[0];
+const tod = Q.get('tod') || def.env[1];
+const E = envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
+camera.fov = def.fov || 45; camera.updateProjectionMatrix();
+const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
+const step = await def.setup(E);
+words = await (await fetch('film_words.json')).json();
+update = (t) => { E.anim(t); step(t); setCaption(t); comp.render(); };
+window.scene = scene; window.THREE = THREE;
+window.renderAt = (t, extra = {}) => { update(t, extra); };
+window.renderAt(0);
+window.ready = true;
+</script></body></html>

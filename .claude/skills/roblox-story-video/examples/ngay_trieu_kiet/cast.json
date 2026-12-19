@@ -1,0 +1,26 @@
+{
+ "hero": {
+  "coat": true,
+  "bag": true
+ },
+ "friend": {
+  "skin": "#F1C9A5",
+  "shirt": "#F2B33D",
+  "pants": "#3E5C8A",
+  "hair": "#2B1B12",
+  "hairStyle": "bun",
+  "shoe": "#ECEBE6"
+ },
+ "elder": {
+  "skin": "#D9A77E",
+  "stripes": [
+   "#F2EEE6",
+   "#24375C"
+  ],
+  "pants": "#4A4A4A",
+  "hair": "#D8D8D8",
+  "hairStyle": "beret",
+  "capColor": "#2b2b33",
+  "shoe": "#3a2a20"
+ }
+}

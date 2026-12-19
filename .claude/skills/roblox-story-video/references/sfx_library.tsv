@@ -1,0 +1,25 @@
+key	url	pixabay_page	length	use
+amb_ocean	https://cdn.pixabay.com/download/audio/2025/07/09/audio_56227295c2.mp3	https://pixabay.com/sound-effects/nature-soothing-ocean-waves-372489/	2:12	sóng biển êm, nền
+gulls	https://cdn.pixabay.com/download/audio/2026/02/18/audio_50e1ae85f9.mp3	https://pixabay.com/sound-effects/nature-seagulls-in-coastal-village-486871/	0:54	hải âu làng biển
+wind	https://cdn.pixabay.com/download/audio/2023/01/06/audio_fbe41457c1.mp3	https://pixabay.com/sound-effects/film-special-effects-strong-howling-wind-132281/	1:22	gió hú mạnh
+rumble_deep	https://cdn.pixabay.com/download/audio/2021/08/04/audio_65b29f096b.mp3	https://pixabay.com/sound-effects/film-special-effects-cinematic-deep-rumble-6418/	0:30	rền trầm điện ảnh (sóng tới)
+rumble	https://cdn.pixabay.com/download/audio/2021/08/04/audio_2e2c5ff813.mp3	https://pixabay.com/sound-effects/film-special-effects-rumble-6023/	0:39	rền kéo dài
+boom	https://cdn.pixabay.com/download/audio/2026/02/19/audio_48fc4ad65a.mp3	https://pixabay.com/sound-effects/horror-boom-crash-487664/	0:02	tiếng ẦM
+rock_splash	https://cdn.pixabay.com/download/audio/2026/01/16/audio_bf526d154d.mp3	https://pixabay.com/sound-effects/big-rock-splash-467479/	0:03	va đập nước lớn
+splash	https://cdn.pixabay.com/download/audio/2025/05/30/audio_40604e6a89.mp3	https://pixabay.com/sound-effects/nature-water-splash-02-352021/	0:05	nước bắn
+whoosh	https://cdn.pixabay.com/download/audio/2025/07/18/audio_f5a010a2d7.mp3	https://pixabay.com/sound-effects/film-special-effects-whoosh-cinematic-376875/	0:02	vút chuyển cảnh
+whoosh2	https://cdn.pixabay.com/download/audio/2025/07/30/audio_b3087a581e.mp3	https://pixabay.com/sound-effects/film-special-effects-simple-whoosh-382724/	0:01	vút ngắn
+breaker	https://cdn.pixabay.com/download/audio/2022/03/10/audio_6c0375fa3e.mp3	https://pixabay.com/sound-effects/film-special-effects-breaker-switch-45684/	0:01	gạt cầu dao
+lever	https://cdn.pixabay.com/download/audio/2025/08/08/audio_74c5d5efeb.mp3	https://pixabay.com/sound-effects/film-special-effects-large-lever-pushed-amp-pulled-moving-the-lever-386435/	0:08	cần gạt lớn
+power_on	https://cdn.pixabay.com/download/audio/2022/03/10/audio_ea438a5864.mp3	https://pixabay.com/sound-effects/film-special-effects-power-on-39172/	0:03	điện bật
+crowd_panic	https://cdn.pixabay.com/download/audio/2022/03/14/audio_d29f9b4e6f.mp3	https://pixabay.com/sound-effects/people-029586-crowd-in-panic-66480/	0:39	đám đông hoảng loạn
+run_sand	https://cdn.pixabay.com/download/audio/2025/06/09/audio_4e90f35ac1.mp3	https://pixabay.com/sound-effects/film-special-effects-running-on-sand-357373/	0:03	chạy trên cát
+ladder	https://cdn.pixabay.com/download/audio/2022/03/24/audio_cd80c3caaf.mp3	https://pixabay.com/sound-effects/film-special-effects-climbing-the-ladder-104087/	0:08	leo thang sắt
+rain	https://cdn.pixabay.com/download/audio/2025/11/15/audio_c5116879e1.mp3	https://pixabay.com/sound-effects/nature-gentle-rain-07-437321/	1:30	mưa nhẹ
+bowl	https://cdn.pixabay.com/download/audio/2022/03/15/audio_b7670ae46a.mp3	https://pixabay.com/sound-effects/musical-singing-bowl-low-and-loud-76401/	1:00	chuông hát (vỏ ốc hát)
+bowl2	https://cdn.pixabay.com/download/audio/2022/03/13/audio_dc8f56dc57.mp3	https://pixabay.com/sound-effects/film-special-effects-tibetan-singing-bowl-55786/	1:26	chuông hát 2
+heartbeat	https://cdn.pixabay.com/download/audio/2026/08/12/audio_5ab3d58586.mp3	https://pixabay.com/sound-effects/film-special-effects-cinematic-heartbeat-sound-effect-584627/	0:07	tim đập (sợ)
+siren	https://cdn.pixabay.com/download/audio/2022/02/10/audio_b101bddd56.mp3	https://pixabay.com/sound-effects/city-tsunami-19973/	1:10	còi báo động sóng thần
+m_emotional	https://cdn.pixabay.com/download/audio/2026/10/01/audio_174db6e410.mp3	https://pixabay.com/music/orchestral-emotional-cinematic-613516/	2:18	NHẠC êm→dâng (0–24 s nhỏ, 24–100 s đầy, sau 104 s lắng)
+m_emotional2	https://cdn.pixabay.com/download/audio/2026/11/03/audio_a5cbcc7e19.mp3	https://pixabay.com/music/orchestral-emotional-cinematic-631194/	1:54	NHẠC cảm động; 92–114 s nhẹ (hợp đoạn kết)
+m_tension	https://cdn.pixabay.com/download/audio/2026/10/14/audio_6e6074e700.mp3	https://pixabay.com/music/action-cinematic-tension-620587/	1:55	NHẠC căng thẳng đều, dùng cho cao trào
