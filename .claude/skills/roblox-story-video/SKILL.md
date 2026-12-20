@@ -74,7 +74,8 @@ Mọi khâu đã đóng gói thành script. Claude chỉ viết **4 file văn b�
 - **Cách hoạt động:** `engine/three_shim.js` thay `MeshStandardMaterial/MeshPhysicalMaterial` bằng vật liệu toon (nấc sáng cứng) khi `look=anime`, nên mọi cảnh có sẵn tự đổi. `engine/look.js` giữ các thông số: tone mapping Neutral (giữ độ rực), grade saturation khoảng 1.1 + gamma khoảng 0.9 (theo bảng màu), bầu trời/sương theo giờ (`tod`) rực hơn, ánh sáng bù Hemisphere cho vùng bóng, viền nhân vật bằng inverted hull (5 px trên màn hình, có trần theo đơn vị thế giới).
 - **Bảng màu:** `pal=clear` (mặc định, theo ảnh quảng bá Roblox: ánh sáng trắng trung tính, trời xanh dương đậm, mây trắng khối, màu cơ bản sạch, bóng sáng), `pal=soft` (pastel) hoặc `pal=cream` (kem ấm), hoặc env `PAL=`. Ảnh: `demos/look-clear.jpg`, `demos/look-palettes.jpg`.
 - **Chỉnh nhanh:** mọi số nằm trong `look.js` (`PALETTES`, `LOOK`). Đổi một số rồi dựng lại stills để xem. Màu áo/da nhân vật không nằm ở đây mà ở `cast.json` của từng dự án.
-- **Giới hạn đã biết:** môi trường cũ (vách đá, biển) còn tông đất; sẽ thay bằng môi trường học đường tươi sáng ở bước sau. Vật thể không phải nhân vật chưa có viền. Hiệu ứng manga (đường tốc độ, impact frame) và lớp đồ họa manh mối chưa làm.
+- **Môi trường mới `city`:** thành phố hiện đại (`engine/city.js`, cảnh `CITY1..3` trong `references/shots.md`). Đây là bối cảnh của series học đường; các môi trường vách đá/biển cũ chỉ giữ cho video cũ.
+- **Giới hạn đã biết:** môi trường cũ (vách đá, biển) còn tông đất. Vật thể không phải nhân vật chưa có viền. Hiệu ứng manga (đường tốc độ, impact frame) và lớp đồ họa manh mối chưa làm.
 - **Chạy trên Linux (cloud):** đặt `CHROME` trỏ tới Chrome/Chromium; `render.mjs` tự dùng `--no-sandbox` và GL phần mềm (SwiftShader), chậm hơn Mac khoảng vài lần (ảnh tĩnh khoảng 13 giây).
 
 ## Deliverables: long video + Short teaser + publish kit (mandatory)

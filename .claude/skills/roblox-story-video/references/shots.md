@@ -75,3 +75,13 @@ Thêm một mục `SH.<ID>` trong `engine/film.html` (đọc vài mục mẫu g�
 - Cliff env (`E`): mặt vách z≈0 nhìn ra +z, phố y=0 ở z<0, đáy biển `E.seabedY(x,z)` (≈ −80), thang x ∈ {−150,−98,−46,6,58,110}, `E.onLadder(a, x, y, phase, lookY)`, `E.LAD[x].zAt(y)`, `E.box.setOn(0..1)` (hộp công tắc ở (9.5,0,−2.4)), `E.cliff.userData.setLights(y => 0..1)`, hải đăng ở (−34,0,−13).
 - Sea env: nhân vật quanh gốc toạ độ, `E.H(x,z)` độ cao cát, vách xa ở z=−700. Sóng: `const w = addWave(E); w.place(z, scale, y); w.userData.animate(t)` (mặt sóng nhìn về −z).
 - Hiệu ứng: `sprayBurst(n, origin)`.at(t), `rain(n, center)`.at(t, amount), `makeRope().set(a, b, sag, sway)`, `makeConch()`, `shake(t, amt)`, `flash.style.opacity`, `fade.style.opacity`. Camera: `camAt(pos, look)`; `seg(t,a,b)`, `ease`, `lerp`.
+
+## Cảnh thành phố hiện đại (môi trường `city`, dùng với `LOOK=anime`)
+
+Môi trường `city` (file `engine/city.js`): phố chính chạy dọc trục X (lòng đường z ∈ [-18, 18], vỉa hè đến |z| = 28, tòa nhà hai bên), phố cắt mỗi khoảng 190, xe chạy tự động, cây tròn, đèn đường, trạm xe buýt, đường chân trời xa. Nhân vật đứng trên vỉa hè ở `y = E.walkY` (0,6), z khoảng ±22. `env: ["city", tod, {lights: 0..1}]`, tod: morning / noon / dusk / wet. Chưa có: trường học, công viên, trong nhà.
+
+| ID | dài (s) | bối cảnh | nhân vật | nội dung |
+|---|---|---|---|---|
+| CITY1 | 3–5 | city·noon | - | Drone bay thấp dọc phố chính, hai bên tòa nhà, xe chạy |
+| CITY2 | 2.5–4 | city·noon | hero+friend | Hai bạn trên vỉa hè, tòa nhà kính phía sau, máy thấp |
+| CITY3 | 2.5–3.5 | city·noon | hero+friend+8 người | Hai bạn đi qua vạch qua đường, góc nhìn dọc phố |

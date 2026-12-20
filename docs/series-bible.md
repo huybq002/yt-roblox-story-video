@@ -7,6 +7,8 @@ Tín ngồi bàn cuối lớp 8A, điểm trung bình, hay ngủ gật, bị c�
 
 "Tài giỏi thông tin" nghĩa là đọc dữ kiện công khai và quan sát (thời khóa biểu, sổ mượn thư viện, vé căng-tin, vết phấn, giờ chuông, sơ đồ trường). Tín không hack, an toàn cho khán giả nhỏ tuổi và dễ dựng thành hình ảnh.
 
+**Bối cảnh (đã chốt):** một **thành phố hiện đại**: phố lớn với tòa nhà kính, vạch qua đường, cây xanh, xe cộ; trường THCS Cầu Vồng nằm giữa khu phố đó. Môi trường dựng trong `engine/city.js`.
+
 ## 2. Dàn nhân vật và giọng
 | Vai engine | Nhân vật | Nét chính | Màu chủ đạo |
 |---|---|---|---|

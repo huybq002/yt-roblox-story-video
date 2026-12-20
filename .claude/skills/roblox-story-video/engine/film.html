@@ -11,6 +11,7 @@ canvas{display:block;width:100vw!important;height:100vh!important}
 <script type="module">
 import * as THREE from 'three';
 import * as Look from './look.js';
+import { buildCity } from './city.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -171,6 +172,14 @@ async function envCliff(tod, { lightsOn = 0 } = {}) {
     a.pose({ walk: 0.6, phase, armL: -2.75 + 0.3 * Math.sin(phase) + sw * 0.75, armR: -2.75 - 0.3 * Math.sin(phase) - sw * 0.75, headX: lookX ?? (look ? -0.55 : 0.15), headY: look }); };
   const seabedY = (x, z) => D + Hs(x, z);
   return { ...S, D, L, Hs, cliff, LAD, box, lh, onLadder, seabedY, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; } };
+}
+// ---------- environment: modern city (main street along X, hero side-walk at z ~ +22, buildings both sides) ----------
+async function envCity(tod, { lights = 0 } = {}) {
+  const S = skyAndSun(tod);
+  const c = S.sun.shadow.camera; c.left = c.bottom = -150; c.right = c.top = 150; c.far = 1800; c.updateProjectionMatrix();
+  const C = buildCity({ scene, rng: W.rng, STRIPES, lit: Math.max(S.P.lit, lights), seed: 7 });
+  S.sun.follow(V3(0, 0, 0));
+  return { ...S, ...C, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; C.anim(t); } };
 }
 // ---------- environment: out on the seabed (cliff 700 away) ----------
 async function envSea(tod, { lightsOn = 0 } = {}) {
@@ -374,11 +383,23 @@ SH.R1 = { env: ['room'], fov: 34, bloom: [0.6, 0.6, 0.8], grade: { vig: 0.5 }, a
   return (t) => { glow.intensity = 1.2 + 0.8 * Math.sin(t * 1.6); kid.pose({ breathe: Math.sin(t * 1.4) * 2, armL: -0.2, armR: -0.2 }); const k = ease(t / 12.5);
     camAt(V3(lerp(4.5, 1.6, k), lerp(5.8, 3.9, k), lerp(4.5, -1.4, k)), V3(lerp(-1.0, -0.4, k), 2.9, lerp(-3.4, -4.4, k))); fade.style.opacity = String(seg(t, 10.2, 12.4)); }; } };
 
+// ---------- city test shots ----------
+// CITY1: establishing drone, slow push along the street
+SH.CITY1 = { env: ['city', 'noon'], fov: 50, async setup(E) { return (t) => { const k = t / 4; camAt(V3(lerp(-260, -200, k), lerp(46, 34, k), lerp(12, 6, k)), V3(lerp(-20, 0, k), 22, -2)); }; } };
+// CITY2: Tin on the pavement, friend beside him, tall buildings behind
+SH.CITY2 = { env: ['city', 'noon'], fov: 38, async setup(E) { const kid = add(KID(), 0, E.walkY, 22, 0, 'happy'); const su = add(SU(), 4.2, E.walkY, 22.4, -0.35, 'happy');
+  return (t) => { idle(kid, t); idle(su, t); camAt(V3(lerp(-7, -4, t / 3), 4.8, 44), V3(2, 5.6, 22)); }; } };
+// CITY3: crossing the zebra, street view along the road
+SH.CITY3 = { env: ['city', 'noon'], fov: 44, async setup(E) { const kid = add(KID(), 0, 0.06, 0, 0, 'neutral'); const su = add(SU(), 3.5, 0.06, 0, 0, 'happy'); const R = W.rng(5);
+  const p = folk(8, R, (i, R) => [-40 + R() * 80, 22 + R() * 3, R() * 6.28]); p.forEach(a => a.root.position.y = E.walkY);
+  return (t) => { const z = lerp(-12, 12, t / 3); kid.root.position.set(0 + 18, 0.06, z); su.root.position.set(21.5, 0.06, z + 0.3); kid.root.rotation.y = su.root.rotation.y = 0; kid.pose({ walk: 1, phase: t * 9 }); su.pose({ walk: 1, phase: t * 9 + 1 }); p.forEach(a => idle(a, t));
+    camAt(V3(-20, 5.5, 34), V3(20, 6, 0)); }; } };
+
 // ---------- build ----------
 const def = SH[shot];
 const envName = def.env[0];
 const tod = Q.get('tod') || def.env[1];
-const E = envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
+const E = envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
 camera.fov = def.fov || 45; camera.updateProjectionMatrix();
 const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);
