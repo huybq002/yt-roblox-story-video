@@ -49,6 +49,7 @@ Chạy **cục bộ, offline**, không cần Chrome/ancavn, mỗi dòng thoại 
 - **Giọng:** `voices.json` (mẫu ở `examples/tin_mat_8a/`): mỗi nhân vật có `voice` (tên giọng có sẵn, xem `python scripts/voice_vieneu.py <P> --list`), `pitch` (nửa cung), `gain`, `color` (màu phụ đề của người đó), hoặc nhân bản giọng bằng `ref` + `ref_text` (clip 3–5 s).
 - **Chạy:** `python $S/scripts/voice_vieneu.py $P` → `voice_final.wav` (−16 LUFS), `words.json` (có `spk`), `film_speakers.json`; sau đó `timeline.py` tự nhận chế độ prebuilt (lead, pause, khoảng nghỉ đã nằm trong audio; `shots.json` voice vẫn dùng `tail`, `pauses`, `gap`, `lead`). Dòng đã tạo được cache nên sửa vài dòng chỉ tạo lại vài dòng.
 - **Trong cảnh:** phụ đề đổi màu theo người nói. `speak({'Tín': kid, 'Mai': su}, t)` đặt biểu cảm theo dòng đang nói và gật đầu nhẹ; `speakerAt(t)` trả `{spk, expr, s, e}`.
+- **Chỉ dùng giọng miền Bắc** (đã chốt cho series): Hải Đăng, Adam bựa, Thiện Minh, Quốc Tuấn, Minh Đức, Phạm Tuyên, Xuân Vĩnh, Thanh Bình (nam); Trúc Ly, Mai Anh, Ngọc Huyền, Ngọc Linh, Đoan Trang, Quỳnh Anh (nữ). Bỏ giọng Nam/Trung (Thái Sơn, Đức Trí, Quang Sơn, Ngọc Trân, Thục Đoan, Mỹ Duyên, Kim Thanh, Adam, Minh Triết, Thùy Dung).
 - **Giới hạn:** thời gian từng chữ chia theo số ký tự trong mỗi dòng (không phải nhận dạng), lệch tối đa vài chục ms với câu ngắn.
 
 ## Giọng đọc trên ancavn.com (kiểu một giọng, video cũ)

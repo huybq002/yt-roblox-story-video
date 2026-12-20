@@ -5,5 +5,5 @@
  "Mai":        {"voice": "Trúc Ly",     "pitch": 1,  "color": "#B7A6FF"},
  "Hùng":       {"voice": "Quốc Tuấn",   "pitch": 0,  "color": "#9DB4FF"},
  "Cô Thủ Thư": {"voice": "Ngọc Linh",   "pitch": 0,  "color": "#CFE3FF"},
- "Con Cáo":    {"voice": "Thái Sơn",    "pitch": -2, "color": "#8FA0C8"}
+ "Con Cáo":    {"voice": "Minh Đức",    "pitch": -2, "color": "#8FA0C8"}
 }
