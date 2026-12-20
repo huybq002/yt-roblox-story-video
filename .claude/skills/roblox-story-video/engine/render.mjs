@@ -34,7 +34,7 @@ await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
 const q = new URLSearchParams({ shot, ...(o.t0 ? { t0: o.t0 } : {}), ...(o.tod ? { tod: o.tod } : {}), ...(o.pr ? { pr: o.pr } : {}), ...(o.e ? { e: o.e } : {}), ...(o.who ? { who: o.who } : {}), ...((o.look || process.env.LOOK) ? { look: o.look || process.env.LOOK } : {}), ...((o.pal || process.env.PAL) ? { pal: o.pal || process.env.PAL } : {}) });
 await page.goto(`http://localhost:${server.address().port}/${o.page || 'film'}.html?${q}`, { waitUntil: 'load' });
 await page.waitForFunction('window.ready === true', { timeout: 180000 });
-const shoot = async (t, file) => { await page.evaluate(t => window.renderAt(t), t); await page.screenshot({ path: file, type: 'jpeg', quality: 93 }); };
+const shoot = async (t, file) => { await page.evaluate(t => window.renderAt(t), t); if (process.env.DBG) console.log("DBG", JSON.stringify(await page.evaluate(() => window.__dbg))); await page.screenshot({ path: file, type: 'jpeg', quality: 93 }); };
 const out = path.join(PROJ, o.out || `out/${shot}`);
 if (mode === 'still') { fs.mkdirSync(path.dirname(out), { recursive: true }); await shoot(+(o.t || 0), out); }
 else {

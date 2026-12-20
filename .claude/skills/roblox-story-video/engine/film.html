@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import * as Look from './look.js';
 import { buildCity } from './city.js';
 import * as Fx from './fx.js';
+import { installStage } from './stage.js';
 import { buildSchool } from './school.js';
 import { buildClassroom, ROOM } from './classroom.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -439,17 +440,20 @@ SH.FX1 = { env: ['class', 'morning'], fov: 40, dur: 6, async setup(E) { const s 
 SH.EXP1 = { env: ['class', 'morning'], fov: 38, async setup(E) { const a = add(Q.get('who') === 'su' ? SU() : KID(), 0, 0, -15, 0, Q.get('e') || 'neutral'); E.ceil.visible = false;
   return (t) => { idle(a, t); camAt(V3(0, 4.7, -10.4), V3(0, 4.45, -15)); }; } };
 
+// ---------- data-driven series shots (stage.js) ----------
+let FXDYN = null;
+const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, setFx: (v) => { FXDYN = v; } });
 // ---------- build ----------
-const def = SH[shot];
+const def = SH[shot] || STG.dyn(shot);
 const envName = def.env[0];
 const tod = Q.get('tod') || def.env[1];
-const E = envName === 'class' ? await envClass(tod, def.env[2] || {}) : envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
+const E = envName.startsWith('int:') ? await STG.envInterior(envName.slice(4), tod) : envName === 'ins' ? await STG.envIns('', tod) : envName === 'class' ? await envClass(tod, def.env[2] || {}) : envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
 camera.fov = def.fov || 45; camera.updateProjectionMatrix();
 const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);
 words = await (await fetch('film_words.json')).json();
 try { const r = await fetch('film_speakers.json'); if (r.ok) SPK = await r.json(); } catch (e) {}
-update = (t) => { E.anim(t); step(t); setCaption(t); comp.render(); Fx.render(def.fx, t); };
+update = (t) => { E.anim(t); step(t); setCaption(t); comp.render(); Fx.render(def.fx || FXDYN, t + CAP_T0 * 0); };
 window.scene = scene; window.THREE = THREE;
 window.renderAt = (t, extra = {}) => { update(t, extra); };
 window.renderAt(0);

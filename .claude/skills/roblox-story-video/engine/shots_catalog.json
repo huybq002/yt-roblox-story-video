@@ -451,42 +451,48 @@
   "page": "film",
   "sub": 1,
   "dur": [
-   4
+   2.5,
+   6
   ]
  },
  "SCH2": {
   "page": "film",
   "sub": 1,
   "dur": [
-   4
+   2.5,
+   6
   ]
  },
  "CLS1": {
   "page": "film",
   "sub": 1,
   "dur": [
-   4
+   2.5,
+   6
   ]
  },
  "CLS2": {
   "page": "film",
   "sub": 1,
   "dur": [
-   3
+   1.5,
+   5
   ]
  },
  "FX1": {
   "page": "film",
   "sub": 1,
   "dur": [
-   6
+   4.5,
+   8
   ]
  },
  "EXP1": {
   "page": "film",
   "sub": 1,
   "dur": [
-   2
+   1.5,
+   4
   ]
  }
 }

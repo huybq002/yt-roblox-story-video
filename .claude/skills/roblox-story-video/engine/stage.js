@@ -1,0 +1,142 @@
+// Data-driven shots for the series. A shot ID is  <LOC>_<CAM>[_who[_who2]]   or  INS_<name>   e.g. CLS_CU_tin, LIB_OTS_tin_thuthu, COR_TWO_tin_mai, LBF_WIDE, INS_timetable
+//   LOC: CLS classroom 8A | COR corridor | LIB library (Tin + librarian) | LBF library finale (everyone at the trolley) | GRD guard room | BED bedroom
+//   CAM: WIDE WIDE2 (location presets) | CU close-up of who | MED medium of who | OTS over who2's shoulder onto who | TWO two-shot | LOW low angle on who | TRACK slow orbit on who
+//   who: tin bo mai hung thuthu colan cao.  Faces/nods follow film_speakers.json (speak lines + [expr] hints); manga marks pop on strong expressions.
+import * as THREE from 'three';
+import { buildClassroom } from './classroom.js';
+import { buildCorridor, buildLibrary, buildGuardRoom, buildBedroom, canvasTex } from './interiors.js';
+import { buildCity } from './city.js';
+
+const BOUNDS = { CLS: [20.5, 16.4, 13], COR: [44, 7.2, 12.5], LIB: [27, 17, 13.5], LBF: [27, 17, 13.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10.5] };
+const SPK2ID = { 'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Con Cáo': 'cao' };
+const LOCS = { CLS: 'class', COR: 'corridor', LIB: 'library', LBF: 'library', GRD: 'guard', BED: 'bedroom' };
+const FONT = "'Be Vietnam Pro',system-ui,sans-serif";
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const lerp = (a, b, k) => a + (b - a) * k;
+const MARK = { surprised: '!', scared: '!', shout: '!', thinking: '?', suspicious: '?', awe: '✦', angry: '#' };
+
+export function installStage(c) {
+  const { scene, camera, camAt: camAt0, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, STRIPES: ST, tod0 } = c;
+  const camAt = (p, l) => { camAt0(p, l); camera.updateProjectionMatrix(); };   // fov changes per frame
+  const mk = (id) => { const st = CAST[id] || (id === 'tin' ? CAST.hero : {}) || {}; const a = makeAvatar({ ...st, shirtTex: st.stripes ? STRIPES(...st.stripes) : undefined }); a.id = id; a.cfg = { ph: id.length * 1.7, sp: 0.8 }; scene.add(a.root); return a; };
+  const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+
+  async function envInterior(kind, tod) {
+    const S = skyAndSun(tod); const cs = S.sun.shadow.camera; cs.left = cs.bottom = -45; cs.right = cs.top = 45; cs.far = 700; cs.updateProjectionMatrix();
+    let R;
+    if (kind === 'corridor') R = buildCorridor({ scene }); else if (kind === 'library') R = buildLibrary({ scene }); else if (kind === 'guard') R = buildGuardRoom({ scene }); else R = buildBedroom({ scene });
+    if (kind === 'library' || kind === 'bedroom') { const out = new THREE.Group(); scene.add(out); out.position.set(-150, -26, 0); out.rotation.y = Math.PI / 2; buildCity({ scene: out, rng: W.rng, STRIPES, lit: S.P.lit, seed: 9, xMin: -300, xMax: 300, lowrise: true }); }
+    S.sun.follow(V3(0, 4, 0));
+    return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + c.capT0(); } };
+  }
+  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const a = makeAvatar(randomStyle(R)); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, sit ? 3.0 : 0, z); a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
+
+  // layouts: id -> [x, z, faceX, faceZ, sit?]   (y filled in by sit)
+  const LAY = {
+    CLS: (E) => { const s0 = E.seat(0, 3), s1 = E.seat(1, 3); return { tin: [s0.x, s0.z, s0.x, -20, 1], bo: [s1.x, s1.z, s1.x, -20, 1], mai: [-8.25, 10.5, s0.x, s0.z], hung: [0.25, 11.5, s1.x, s1.z] }; },
+    COR: () => ({ tin: [-14, 2, -10, 3.4], mai: [-10.5, 3.4, -14, 2], bo: [-18, 3, -14, 2], hung: [-7, 1.6, -10.5, 3.4] }),
+    LIB: () => ({ tin: [4, -2.6, 4, -7.4], thuthu: [4, -7.6, 4, -2.6] }),
+    LBF: () => ({ mai: [22, 8.4, 22, 12], tin: [25.2, 6.2, 22, 12], bo: [26.4, 4.2, 22, 12], hung: [24, 3.4, 22, 12], thuthu: [19.5, 3.2, 22, 12], colan: [8, 9, 22, 12] }),
+    GRD: () => ({ tin: [-2, 0.5, 2, 0.5], mai: [2, 0.5, -2, 0.5] }),
+    BED: () => ({ tin: [-6, 7.0, -6, 9.5, 1] }),
+  };
+  const sitAt = (a, x, y, z, ry) => { a.root.position.set(x, y, z); a.root.rotation.y = ry; a.legs.forEach(l => l.rotation.x = -Math.PI / 2); };
+
+  function parse(id) {
+    let m = id.match(/^(CLS|COR|LIB|LBF|GRD|BED)_(WIDE2?|CU|MED|OTS|TWO|LOW|TRACK)(?:_([a-z]+))?(?:_([a-z]+))?$/);
+    if (m) return { loc: m[1], cam: m[2], w1: m[3], w2: m[4] };
+    m = id.match(/^INS_([a-z0-9]+)$/); if (m) return { ins: m[1] };
+    return null;
+  }
+
+  // ---------- INS cards ----------
+  const CARDS = {
+    timetable: { title: 'THỜI KHÓA BIỂU – LỚP 8A', rows: [['Tiết', 'Thứ Năm'], ['1', 'Toán'], ['2', 'Ngữ văn'], ['3', 'Tiếng Anh'], ['4', 'Thể dục   9:35 – 10:20'], ['5', 'Vật lý']], hi: 4, rings: [{ u: 0.5, v: 0.745, r: 0.2, label: 'Lớp trống 45 phút', t0: 0.5 }] },
+    hand: { custom: 'hand', rings: [{ u: 0.74, v: 0.52, r: 0.12, label: 'L trơn, không có móc', t0: 0.6 }, { u: 0.26, v: 0.52, r: 0.12, label: 'Chữ ký thật của cô Lan', t0: 1.6 }] },
+    tear: { custom: 'tear', rings: [{ u: 0.3, v: 0.4, r: 0.13, label: 'Góc giấy bị xé', t0: 0.5 }, { u: 0.72, v: 0.45, r: 0.13, label: 'Khớp y như mảnh ghép', t0: 1.8 }] },
+    trolleylog: { title: 'SỔ MƯỢN XE ĐẨY SÁCH', rows: [['Giờ', 'Lớp', 'Ghi chú'], ['9:38', '7C – trực thư viện', 'Ký: Minh'], ['10:05', 'Trả xe', '—'], ['', 'Tuần này: lớp 7A trực', '']], hi: 1, rings: [{ u: 0.4, v: 0.46, r: 0.16, label: '7C không trực tuần này', t0: 0.5 }] },
+    tip: { custom: 'phone', msg: ['Bảng Tin Cú Đêm', 'Tin ẩn danh', 'Hộp quà lớp 8A mất rồi.', 'Giúp tụi mình với.'] },
+    caopost: { custom: 'phone', msg: ['Bảng Tin Cú Đêm', 'Đăng bởi: Con Cáo', 'Chào Cú Đêm...', 'Bí mật của cậu, tôi biết rồi.'], tail: true },
+    crumbs: { custom: 'crumbs', rings: [{ u: 0.52, v: 0.68, r: 0.16, label: 'Vụn bánh nằm ngoài tủ', t0: 0.5 }] },
+  };
+  function drawCard(spec) {
+    return canvasTex(1024, 768, (g, w, h) => {
+      g.fillStyle = '#F4F8FF'; g.fillRect(0, 0, w, h); g.fillStyle = '#2F5FB8'; g.fillRect(0, 0, w, 96); g.fillStyle = '#fff'; g.font = `800 48px ${FONT}`; g.textBaseline = 'middle';
+      if (spec.custom === 'hand') { g.fillText('SO SÁNH CHỮ KÝ', 36, 50); g.fillStyle = '#2A3A66'; g.font = `600 34px ${FONT}`; g.fillText('Bài kiểm tra', 90, 150); g.fillText('Sổ mượn chìa', 560, 150);
+        g.strokeStyle = '#1B2A5C'; g.lineWidth = 14; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(190, 300); g.lineTo(190, 480); g.lineTo(300, 480); g.moveTo(190, 300); g.quadraticCurveTo(220, 270, 170, 280); g.stroke();
+        g.beginPath(); g.moveTo(690, 300); g.lineTo(690, 480); g.lineTo(800, 480); g.stroke(); g.font = `italic 700 52px ${FONT}`; g.fillStyle = '#1B2A5C'; g.fillText('an', 230, 470); g.fillText('an', 730, 470); g.fillStyle = '#8FA0C8'; g.fillRect(512, 120, 4, 600); return; }
+      if (spec.custom === 'tear') { g.fillText('MẢNH GIẤY BỊ XÉ', 36, 50); g.fillStyle = '#E4ECF8'; g.strokeStyle = '#2A3A66'; g.lineWidth = 6; g.beginPath(); g.moveTo(80, 160); g.lineTo(420, 160); g.lineTo(420, 600); g.lineTo(80, 600); g.lineTo(80, 300); g.lineTo(200, 160); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#C0CFE6'; g.fillRect(100, 200, 250, 10); g.fillRect(100, 240, 250, 10);
+        g.fillStyle = '#E4ECF8'; g.save(); g.translate(560, 260); g.rotate(0.3); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(160, 60, 300, 160); g.quadraticCurveTo(200, 120, 180, 220); g.quadraticCurveTo(100, 140, 0, 160); g.closePath(); g.fill(); g.strokeStyle = '#2A3A66'; g.stroke(); g.restore(); g.fillStyle = '#E55'; g.globalAlpha = 0; return; }
+      if (spec.custom === 'phone') { g.fillStyle = '#1B2A5C'; g.fillRect(0, 0, w, h); g.fillStyle = '#EAF4FF'; g.fillRect(250, 30, 524, 708); g.fillStyle = '#35B6C9'; g.fillRect(250, 30, 524, 90); g.fillStyle = '#fff'; g.font = `800 36px ${FONT}`; g.fillText(spec.msg[0], 276, 76); g.fillStyle = '#6A7FA8'; g.font = `600 28px ${FONT}`; g.fillText(spec.msg[1], 276, 170);
+        g.fillStyle = spec.tail ? '#2A2F5C' : '#CFE3FF'; g.beginPath(); g.roundRect(276, 210, 470, 250, 28); g.fill(); g.fillStyle = spec.tail ? '#EAF4FF' : '#1B2A5C'; g.font = `700 36px ${FONT}`; g.fillText(spec.msg[2], 306, 290); g.fillText(spec.msg[3], 306, 350);
+        if (spec.tail) { g.fillStyle = '#8A7BE8'; g.beginPath(); g.moveTo(560, 560); g.quadraticCurveTo(690, 540, 720, 640); g.quadraticCurveTo(640, 610, 600, 660); g.closePath(); g.fill(); } return; }
+      if (spec.custom === 'crumbs') { g.fillStyle = '#CFDAEA'; g.fillRect(0, 96, w, h); g.fillStyle = '#2F5FB8'; g.fillRect(0, 96, w, 14); g.fillStyle = '#fff'; g.fillText('DƯỚI SÀN, CẠNH TỦ', 36, 50); g.fillStyle = '#2B3550'; g.fillRect(40, 140, 220, 330); g.fillStyle = '#4B6FC8'; g.fillRect(52, 152, 196, 306); g.fillStyle = '#F2D8A8'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(400 + (i * 97 % 420), 480 + (i * 53 % 190), 5 + (i % 4) * 2, 0, 7); g.fill(); } return; }
+      g.fillText(spec.title, 36, 50); g.fillStyle = '#2A3A66'; g.font = `600 44px ${FONT}`; const rh = 96, y0 = 150;
+      spec.rows.forEach((r, i) => { if (i === spec.hi) { g.fillStyle = '#CFE3FF'; g.fillRect(24, y0 + i * rh - 44, w - 48, rh - 8); g.fillStyle = '#2A3A66'; } g.font = `${i ? 600 : 800} 44px ${FONT}`; r.forEach((cell, k) => g.fillText(cell, 60 + (k ? (k === 1 ? 260 : 640) : 0), y0 + i * rh)); g.fillStyle = '#C0CFE6'; g.fillRect(24, y0 + i * rh + 44, w - 48, 3); g.fillStyle = '#2A3A66'; });
+    });
+  }
+  async function envIns(kind, tod, E0) {
+    const S = skyAndSun(tod); S.sun.follow(V3(0, 0, 0));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new THREE.MeshBasicMaterial({ map: canvasTex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9CB8E8'); gr.addColorStop(1, '#DDE8F8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) })); back.position.set(0, 0, -6); scene.add(back); S.sky.visible = false;
+    return { ...S, anim: (t) => { } };
+  }
+
+  function dyn(id) {
+    const p = parse(id); if (!p) return null;
+    if (p.ins) return insShot(p.ins);
+    const kind = LOCS[p.loc], tod = p.loc === 'BED' ? 'dusk' : 'morning';
+    return { env: [kind === 'corridor' || kind === 'library' || kind === 'guard' || kind === 'bedroom' ? 'int:' + kind : 'class', tod], fov: 40, dyn: p, async setup(E) {
+      const lay = LAY[p.loc](E); const A = {}; const ids = Object.keys(lay);
+      for (const k of ids) { const [x, z, tx, tz, sit] = lay[k]; const a = mk(k); const ry = face(x, z, tx, tz); if (sit) sitAt(a, x, p.loc === 'BED' ? 3.0 : 3.0, z, ry); else { a.root.position.set(x, 0, z); a.root.rotation.y = ry; } a.baseFace = (k === 'tin' && p.loc === 'CLS') ? 'deadpan' : 'neutral'; a.setFace(a.baseFace); A[k] = a; }
+      const extras = p.loc === 'CLS' ? crowd(E, (() => { const out = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if ((i < 2 && j === 3)) continue; out.push([E.xs[i], E.zs[j] + 3.3, E.xs[i], -20, 1]); } return out; })(), 21) : p.loc === 'LBF' ? crowd(E, [[12, 7, 22, 12], [12, 1, 22, 12], [10, 4, 22, 12]], 5) : p.loc === 'COR' ? crowd(E, [[28, 2, 20, 3], [31, 3, 20, 3], [-30, 2, -20, 3]], 8) : [];
+      if (E.ceil && ['CLS'].includes(p.loc) && Q_top()) E.ceil.visible = false;
+      if (p.loc === 'LBF' && E.trolley) { E.trolley.userData.cloth.visible = true; }
+      const head = (a) => { const v = new THREE.Vector3(); a.head.getWorldPosition(v); return v; };
+      const w1 = A[p.w1], w2 = A[p.w2]; const BD = BOUNDS[p.loc];
+      // keep the camera inside the room: pull it toward the target until it fits, and widen the lens a little when pulled in
+      const others = () => [...Object.values(A), ...extras];
+      const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
+        const free = (q) => others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > 2.3 || q.y > a.root.position.y + 9);
+        const d0 = pos.clone().sub(tgt); let best = null;
+        for (const d of [d0, V3(-d0.x, d0.y, -d0.z), V3(d0.z, d0.y, -d0.x), V3(-d0.z, d0.y, d0.x)]) { let k = 1; while (k > 0.2) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && free(q)) { if (!best || k > best.k + 0.2) best = { k, q }; break; } k -= 0.05; } if (best && best.k >= 0.95) break; }
+        const q = best ? best.q : tgt.clone().addScaledVector(d0, 0.3); const k = best ? best.k : 0.3; camera.fov = fov * (k < 1 ? 1 + (1 - k) * 0.5 : 1); camAt(q, tgt); };
+      const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && E.cams[name.toLowerCase()]) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-17, 11, -11], l: [4, 3.5, 10], fov: 55 } : { p: [17, 9.5, 15.5], l: [-2, 5, -8], fov: 52 }) : null);
+      return (t) => {
+        const cur = speakerAt(t); const sid = cur ? SPK2ID[cur.spk] : null;
+        for (const [k, a] of Object.entries(A)) { const on = sid === k; const ex = on ? (cur.expr || (cur.spk === 'Tín kể' ? 'neutral' : 'neutral')) : a.baseFace; if (a._ex !== ex) { a.setFace(ex); a._ex = ex; }
+          idle(a, t, on ? { headX: 0.07 * Math.sin(t * 9 + 1), headY: 0.1 * Math.sin(t * 3.3) } : {}); if (p.loc === 'CLS' || p.loc === 'BED') { /* seated legs stay bent */ if (a.root.position.y > 2) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); } }
+        extras.forEach((a, i) => { idle(a, t + i); if (a.root.position.y > 2) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); });
+        const k = Math.min(1, t / 5); camera.fov = 40;
+        if (p.cam === 'WIDE' || p.cam === 'WIDE2') { const c = preset(p.cam); const q = c.p; camera.fov = c.fov || 52; camAt(V3(lerp(q[0], q[0] * 0.96, k), q[1], lerp(q[2], q[2] * 0.96, k)), V3(...c.l)); }
+        else if (w1) { const h = head(w1); const fwd = V3(Math.sin(w1.root.rotation.y), 0, Math.cos(w1.root.rotation.y)); const right = V3(fwd.z, 0, -fwd.x);
+          if (p.cam === 'CU' || p.cam === 'MED' || p.cam === 'LOW') { const d = p.cam === 'CU' ? lerp(8, 6.4, k) : lerp(14, 12, k); camera.fov = p.cam === 'CU' ? 30 : 34; const pos = p.loc === 'LBF' ? h.clone().addScaledVector(right, -d * 0.85).addScaledVector(fwd, d * 0.2) : (p.loc === 'CLS' && w1.root.position.y > 2) ? h.clone().addScaledVector(fwd, d * 0.85).addScaledVector(right, -d * 0.5) : h.clone().addScaledVector(fwd, d).addScaledVector(right, 1.2); pos.y += p.cam === 'LOW' ? -2.2 : 0.3; place(pos, h.clone().add(V3(0, p.cam === 'CU' ? -0.2 : -1, 0)), camera.fov, [w1]); }
+          else if (p.cam === 'TRACK') { const a = t * 0.25; const pos = h.clone().add(V3(Math.sin(a + w1.root.rotation.y) * 9, 0.5, Math.cos(a + w1.root.rotation.y) * 9)); camera.fov = 34; place(pos, h, 34, [w1]); }
+          else if ((p.cam === 'OTS' || p.cam === 'TWO') && w2) { const h2 = head(w2); const dir = h.clone().sub(h2); dir.y = 0; dir.normalize(); const rt = V3(dir.z, 0, -dir.x);
+            if (p.cam === 'OTS') { const pos = h2.clone().addScaledVector(dir, -2.6).addScaledVector(rt, 1.5); pos.y += 0.5; place(pos, h.clone().add(V3(0, -0.3, 0)), 34, [w1, w2]); }
+            else { const mid = h.clone().add(h2).multiplyScalar(0.5); const dist = lerp(15, 13, k); const pos = p.loc === 'COR' ? mid.clone().add(V3(-9, 0.8, 5.5)) : mid.clone().addScaledVector(rt, dist); pos.y += 0.6; place(pos, mid, 36, [w1, w2]); } }
+        }
+        // manga marks on strong expressions (first 1.1 s of the line)
+        if (cur && sid && A[sid] && MARK[cur.expr] && (t + c.capT0()) - cur.s < 1.1 && p.cam !== 'WIDE' && p.cam !== 'WIDE2') { const h = head(A[sid]).clone().add(V3(0.4, 2.0, 0)); h.project(camera); const ph = Math.min(1, ((t + c.capT0()) - cur.s) / 0.15);
+          if (h.z < 1) c.setFx([{ type: 'mark', t0: -1, t1: 1e9, x: (h.x + 1) / 2, y: (1 - h.y) / 2, text: MARK[cur.expr], size: 0.1 * ph }]); else c.setFx(null); } else c.setFx(null);
+      };
+    } };
+  }
+  const Q_top = () => false;
+
+  function insShot(name) {
+    if (name === 'keylog') return { env: ['int:guard', 'morning'], fov: 34, async setup(E) { const cc = E.cams.log; return (t) => { const k = Math.min(1, t / 4); camera.fov = lerp(40, 28, k); camAt(V3(lerp(cc.p[0] + 1, cc.p[0], k), lerp(cc.p[1] + 2, cc.p[1], k), cc.p[2]), V3(...cc.l)); c.setFx([{ type: 'clue', t0: 0.8, t1: 5, x: 0.5, y: 0.62, r: 0.1, label: 'Cô Lan, 9:40?' }, { type: 'sparkle', t0: 0.8, t1: 5, x: 0.5, y: 0.6 }]); }; } };
+    if (name === 'meeting') return { env: ['int:corridor', 'morning'], fov: 36, async setup(E) { const cc = E.cams.board; return (t) => { const k = Math.min(1, t / 4); camera.fov = lerp(68, 58, k); camAt(V3(...cc.p), V3(...cc.l)); c.setFx([{ type: 'clue', t0: 0.6, t1: 5, x: 0.5, y: 0.5, r: 0.12, label: 'Cô Lan đang họp, lầu ba' }]); }; } };
+    if (name === 'gift' || name === 'foxtail') return { env: ['ins', 'noon'], fov: 30, async setup(E) { const g = new THREE.Group(); scene.add(g);
+      if (name === 'gift') { const bx = new THREE.Mesh(new THREE.BoxGeometry(4, 2.6, 4), new THREE.MeshStandardMaterial({ color: '#2F6BD8' })); bx.position.y = 1.3; const lid = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.7, 4.3), new THREE.MeshStandardMaterial({ color: '#4C7DE0' })); lid.position.y = 2.95; g.add(bx, lid);
+        const rb = new THREE.MeshStandardMaterial({ color: '#FFFFFF' }); for (const [sx, sz] of [[4.4, 0.7], [0.7, 4.4]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(sx, 2.7, sz), rb); r.position.y = 1.35; g.add(r); } for (const s of [-1, 1]) { const lp = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.34, 10, 24), rb); lp.position.set(s * 0.95, 3.7, 0); lp.rotation.y = Math.PI / 2 * 0 ; lp.rotation.z = s * 0.4; g.add(lp); } const kn = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), rb); kn.position.y = 3.6; g.add(kn); }
+      else { const cl = new THREE.Mesh(new RoundedPlane(), new THREE.MeshStandardMaterial({ color: '#8A7BE8', side: THREE.DoubleSide })); cl.position.y = 0.15; g.add(cl); const bg = new THREE.Mesh(new THREE.BoxGeometry(9, 0.3, 6), new THREE.MeshStandardMaterial({ color: '#D7E3F4' })); bg.position.y = -0.15; g.add(bg); }
+      return (t) => { g.rotation.y = t * 0.6; camera.fov = 30; camAt(V3(0, lerp(5.5, 4.5, Math.min(1, t / 4)), lerp(13, 10, Math.min(1, t / 4))), V3(0, 1.6, 0)); c.setFx(name === 'foxtail' ? [{ type: 'burst', t0: 0.3, t1: 1.1, x: 0.5, y: 0.35, text: '!', size: 0.2 }] : [{ type: 'sparkle', t0: 0, t1: 9, x: 0.5, y: 0.45 }]); }; } };
+    const spec = CARDS[name]; if (!spec) return null;
+    return { env: ['ins', 'noon'], fov: 28, async setup(E) { const tex = drawCard(spec); const card = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })); card.position.set(0, 0, 0); card.rotation.x = -0.1; scene.add(card);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(12.3, 9.3, 0.2), new THREE.MeshStandardMaterial({ color: '#2A3A66' })); edge.position.z = -0.14; edge.rotation.x = -0.1; scene.add(edge);
+      return (t) => { const k = Math.min(1, t / 5); camera.fov = 30; camAt(V3(lerp(-1.5, 0.5, k), lerp(1.2, 0.2, k), lerp(26, 19, k)), V3(0, 0, 0));
+        const fx = []; for (const r of spec.rings || []) fx.push({ type: 'clue', t0: r.t0, t1: 99, x: 0.5 + (r.u - 0.5) * 0.9, y: 0.5 + (r.v - 0.5) * 0.9, r: r.r * 0.8, label: r.label }); if ((spec.rings || []).length) fx.push({ type: 'sparkle', t0: 0.6, t1: 99, x: 0.5, y: 0.5, spread: 0.7 }); c.setFx(fx); }; } };
+  }
+  function RoundedPlane() { const s = new THREE.Shape(); s.moveTo(-4, 0); s.quadraticCurveTo(0, 3.5, 4, 0.6); s.quadraticCurveTo(1.5, -0.4, 0.3, -2.4); s.quadraticCurveTo(-1.5, -0.4, -4, 0); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; }
+  return { dyn, envInterior, envIns };
+}

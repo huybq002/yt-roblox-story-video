@@ -21,6 +21,8 @@ END = round(out(W['duration']) + V.get('tail', 6.0), 3)
 T = []
 for i, sh in enumerate(cfg['shots']):
     sid = sh[0]; opts = next((x for x in sh[1:] if isinstance(x, dict)), {}); nums = [x for x in sh[1:] if not isinstance(x, dict)]
+    import re
+    if sid not in CAT and re.match(r'^((CLS|COR|LIB|LBF|GRD|BED)_(WIDE2?|CU|MED|OTS|TWO|LOW|TRACK)(_[a-z]+){0,2}|INS_[a-z0-9]+)$', sid): CAT[sid] = {'page': 'film', 'sub': 1, 'dur': [1.5, 7]}   # stage.js data-driven shot
     if sid not in CAT: sys.exit(f'unknown shot {sid} (see references/shots.md)')
     if i == 0: st = 0.0
     else:

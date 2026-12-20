@@ -114,3 +114,13 @@ Khai báo trong shot: `fx: [{type, t0, t1, x, y, ...}]` (x,y là tỉ lệ 0–1
 Cũ: neutral, happy, surprised, scared, determined, singing, shout, shut, sleep, panting.
 Mới (cho series): `smirk` (Tín tự tin, đã biết đáp án), `suspicious` (mắt híp, liếc ngang), `thinking` (nhìn lên, mím miệng), `sad`, `cry`, `angry`, `embarrassed` (đỏ mặt + vạch xanh), `wink`, `cunning` (Con Cáo cười nham hiểm), `deadpan` (mắt lờ đờ, hài), `awe` (mắt lấp lánh).
 Xem thử một mặt: `node render.mjs EXP1 still proj=… page=film t=1 e=<tên> who=kid|su out=… w=540 h=540`.
+
+## Cảnh theo dữ liệu cho series (`engine/stage.js`, không cần viết code mỗi cảnh)
+ID dạng `<NƠI>_<MÁY>[_nv[_nv2]]` hoặc `INS_<tên>`; `timeline.py` tự nhận.
+- **Nơi:** `CLS` lớp 8A · `COR` hành lang · `LIB` thư viện (Tín + Cô Thủ Thư) · `LBF` thư viện cảnh cuối (cả nhóm quanh xe đẩy) · `GRD` phòng bảo vệ · `BED` phòng ngủ (tối).
+- **Máy:** `WIDE`/`WIDE2` (góc rộng có sẵn) · `CU` cận mặt · `MED` bán thân · `OTS_<ai>_<qua vai ai>` · `TWO_<a>_<b>` hai người · `LOW` góc thấp · `TRACK` quay quanh chậm. Máy luôn ở trong phòng, tự tránh người.
+- **Nhân vật** (`projects/tin-mat-8a/cast.json`, tông lạnh): `tin bo mai hung thuthu colan cao`.
+- **Biểu cảm tự theo thoại:** người đang nói lấy `[expr]` của dòng (từ `film_speakers.json`), gật đầu nhẹ; biểu cảm mạnh (surprised, scared, shout, thinking, suspicious, awe, angry) bật dấu manga `! ? ✦` trong 1 s đầu câu.
+- **Chèn đạo cụ:** `INS_timetable` · `INS_keylog` (sổ mượn chìa) · `INS_meeting` (bảng họp tổ) · `INS_hand` (so chữ L) · `INS_tear` (góc giấy xé khớp đuôi cáo) · `INS_trolleylog` · `INS_crumbs` · `INS_tip` / `INS_caopost` (màn hình Bảng Tin) · `INS_gift` · `INS_foxtail`. Có vòng khoanh manh mối + nhãn tự bật.
+- **Tự phân cảnh:** `projects/tin-mat-8a/ep01/storyboard.py` sinh `shots.json` từ `script.txt` (xem `docs/ep01-storyboard.md`).
+- Giới hạn: người đứng yên (chỉ thở, gật), chưa có đi bộ/cử chỉ tay; camera là luật đơn giản, vài góc sát vật cản cần chỉnh tay bằng cách đổi ID trong `shots.json`.
