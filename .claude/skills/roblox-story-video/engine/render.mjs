@@ -1,6 +1,6 @@
 // Render one shot of a project with headless Chrome.
 // node render.mjs <SHOT> still|clip proj=<project dir> page=film|scene [t=1.2] [t0=12.3] [dur=3] [fps=30] [sub=2] [tod=noon] [look=anime|classic] out=<path rel. to proj>
-// look: also settable with env LOOK=anime (default classic).
+// look: also settable with env LOOK=anime (default classic). pal=soft|cream (env PAL) picks the anime palette (default soft).
 // Files are served from the project dir first (cast.json, film_words.json), then from this engine dir.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -31,7 +31,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('[pageerror]', e.message));
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
-const q = new URLSearchParams({ shot, ...(o.t0 ? { t0: o.t0 } : {}), ...(o.tod ? { tod: o.tod } : {}), ...(o.pr ? { pr: o.pr } : {}), ...((o.look || process.env.LOOK) ? { look: o.look || process.env.LOOK } : {}) });
+const q = new URLSearchParams({ shot, ...(o.t0 ? { t0: o.t0 } : {}), ...(o.tod ? { tod: o.tod } : {}), ...(o.pr ? { pr: o.pr } : {}), ...((o.look || process.env.LOOK) ? { look: o.look || process.env.LOOK } : {}), ...((o.pal || process.env.PAL) ? { pal: o.pal || process.env.PAL } : {}) });
 await page.goto(`http://localhost:${server.address().port}/${o.page || 'film'}.html?${q}`, { waitUntil: 'load' });
 await page.waitForFunction('window.ready === true', { timeout: 180000 });
 const shoot = async (t, file) => { await page.evaluate(t => window.renderAt(t), t); await page.screenshot({ path: file, type: 'jpeg', quality: 93 }); };

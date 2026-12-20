@@ -5,22 +5,38 @@ import * as THREE from 'three';
 export const NAME = new URLSearchParams(location.search).get('look') || 'classic';
 export const ANIME = NAME === 'anime';
 
-// Sky / sun / fog overrides per time of day, merged over TOD in film.html. Saturated, clean-air anime skies.
-const TOD_ANIME = {
-  noon: { sky: { zenith: '#1A86FF', horizon: '#BDEEFF', groundSky: '#7FD0FF', sunCol: '#FFFFFF', glowCol: '#FFF4C8', cloudLit: '#FFFFFF', cloudDark: '#A9CBFF', cover: 0.5 }, fog: ['#CFF1FF', 0.00035], sun: ['#FFFFFF', 3.4] },
-  morning: { sky: { zenith: '#3E9BFF', horizon: '#FFD9A8', groundSky: '#FFC9A0', sunCol: '#FFF0D0', glowCol: '#FFC98A', cloudLit: '#FFF1DC', cloudDark: '#D6B3F2', cover: 0.5 }, fog: ['#FFE6C7', 0.00035], sun: ['#FFE6BF', 3.2] },
-  dusk: { sky: { zenith: '#6A48F0', horizon: '#FF8A5C', groundSky: '#7A3FC0', sunCol: '#FFB070', glowCol: '#FF6A4A', cloudLit: '#FFB08A', cloudDark: '#8A3FD0', cover: 0.5, sunSize: 1.3 }, fog: ['#C0507F', 0.0004], sun: ['#FFB27A', 2.4] },
-  wet: { sky: { zenith: '#4C8CF0', horizon: '#CFE6FF', groundSky: '#8FB8E8', sunCol: '#FFFFFF', glowCol: '#FFF4D8', cloudLit: '#FFFFFF', cloudDark: '#8FA8D6', cover: 0.6 }, fog: ['#C4DBF5', 0.0006], sun: ['#FFFFFF', 3.0] },
+// Palettes (`?pal=soft|cream`, render.mjs: pal=... or env PAL=...). Each one sets the sky/sun/fog per time of day (merged over TOD
+// in film.html), the grade and the fill-light colour. Keep saturation moderate: bright, not glaring.
+export const PAL = new URLSearchParams(location.search).get('pal') || 'soft';
+const PALETTES = {
+  // soft: airy pastel sky, cool shadows, clean daylight
+  soft: {
+    grade: { sat: 1.1, con: 1.04, vig: 0.1, gam: 0.9 }, exposure: 1.04, hemi: { intensity: 1.7, sky: 0.5, ground: '#FFE2CC' },
+    tod: {
+      noon: { sky: { zenith: '#5BAEFF', horizon: '#E3F4FF', groundSky: '#A9D9FF', sunCol: '#FFFFFF', glowCol: '#FFF6D8', cloudLit: '#FFFFFF', cloudDark: '#BFD6F5', cover: 0.5 }, fog: ['#DDF1FF', 0.00035], sun: ['#FFFFFF', 3.4] },
+      morning: { sky: { zenith: '#7FBCFF', horizon: '#FFE3C4', groundSky: '#FFD8B8', sunCol: '#FFF3DC', glowCol: '#FFD3A0', cloudLit: '#FFF4E6', cloudDark: '#DCC4EE', cover: 0.5 }, fog: ['#FFEBD2', 0.00035], sun: ['#FFEBCF', 3.2] },
+      dusk: { sky: { zenith: '#8F7FE6', horizon: '#FFC1A0', groundSky: '#B79AE0', sunCol: '#FFD0A0', glowCol: '#FFA58A', cloudLit: '#FFD3BE', cloudDark: '#B79AE0', cover: 0.5, sunSize: 1.3 }, fog: ['#E6A5B8', 0.0004], sun: ['#FFCFA0', 2.4] },
+      wet: { sky: { zenith: '#7BA8E8', horizon: '#DCEBFA', groundSky: '#A9C4E8', sunCol: '#FFFFFF', glowCol: '#FFF4D8', cloudLit: '#FFFFFF', cloudDark: '#A9B8D4', cover: 0.6 }, fog: ['#D3E3F4', 0.0006], sun: ['#FFFFFF', 3.0] },
+    },
+  },
+  // cream: warm honey sunlight, creamy highlights, teal-lavender shadows
+  cream: {
+    grade: { sat: 1.14, con: 1.06, vig: 0.12, gam: 0.92 }, exposure: 1.02, hemi: { intensity: 1.6, sky: 0.35, ground: '#FFD9B0' },
+    tod: {
+      noon: { sky: { zenith: '#4AA3E8', horizon: '#F6EBD0', groundSky: '#CFE6D8', sunCol: '#FFF6DC', glowCol: '#FFE6A8', cloudLit: '#FFFDF4', cloudDark: '#C9D8EA', cover: 0.5 }, fog: ['#F3E8CE', 0.00035], sun: ['#FFF1D0', 3.3] },
+      morning: { sky: { zenith: '#6FB1E8', horizon: '#FFD9A8', groundSky: '#F2D2B0', sunCol: '#FFEBC4', glowCol: '#FFC47E', cloudLit: '#FFF0DA', cloudDark: '#D3BFDE', cover: 0.5 }, fog: ['#FBE3C2', 0.00035], sun: ['#FFE2B0', 3.1] },
+      dusk: { sky: { zenith: '#6F5BC8', horizon: '#FFA97A', groundSky: '#9A78C8', sunCol: '#FFC080', glowCol: '#FF9468', cloudLit: '#FFC4A0', cloudDark: '#8E72C8', cover: 0.5, sunSize: 1.3 }, fog: ['#D8908C', 0.0004], sun: ['#FFC08A', 2.3] },
+      wet: { sky: { zenith: '#6C9AD8', horizon: '#E8E4D4', groundSky: '#B4C4D8', sunCol: '#FFF6E0', glowCol: '#FFF0D0', cloudLit: '#FBF8EE', cloudDark: '#A6B2C8', cover: 0.6 }, fog: ['#DDE0D6', 0.0006], sun: ['#FFF2D8', 2.9] },
+    },
+  },
 };
 
 export const LOOK = !ANIME ? null : {
-  tone: THREE.NeutralToneMapping, exposure: 1.08,
-  grade: { sat: 1.3, con: 1.1, vig: 0.1, gam: 0.86 },    // per-shot grade still overrides these
+  tone: THREE.NeutralToneMapping,
   aoBlend: 0.3, bloomScale: 0.65, bloomThresholdAdd: 0.06,
   sunScale: 0.36,                              // toon surfaces are not tone-compressed like PBR: keep the sun lower
-  hemi: { intensity: 1.8, sky: 0.45, ground: '#FFC9A0' },
   outline: { color: '#2A1646', px: 5, maxWorld: 0.09 },  // line width in output pixels, capped in world units so far crowds stay clean
-  tod: TOD_ANIME,
+  ...(PALETTES[PAL] || PALETTES.soft),
 };
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
