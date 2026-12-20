@@ -427,6 +427,10 @@ SH.FX1 = { env: ['class', 'morning'], fov: 40, dur: 6, async setup(E) { const s 
     { type: 'clue', t0: 2.6, t1: 4, x: 0.5, y: 0.55, r: 0.12, label: 'Dấu giày xanh' }, { type: 'sparkle', t0: 2.6, t1: 4, x: 0.5, y: 0.45 }, { type: 'burst', t0: 4, t1: 4.8, x: 0.5, y: 0.45, text: 'BÙM!' }, { type: 'speed', t0: 4, t1: 4.8 }, { type: 'dark', t0: 5, t1: 6 }, { type: 'tone', t0: 5, t1: 6, x: 0.5, y: 0.4 }];
   return (t) => { idle(kid, t); camAt(V3(-6, 7.5, 2), V3(-12.5, 5.5, 14)); }; } };
 
+// ---------- expression close-up: ?e=<expr>&who=kid|su (head and shoulders against the board) ----------
+SH.EXP1 = { env: ['class', 'morning'], fov: 38, async setup(E) { const a = add(Q.get('who') === 'su' ? SU() : KID(), 0, 0, -15, 0, Q.get('e') || 'neutral'); E.ceil.visible = false;
+  return (t) => { idle(a, t); camAt(V3(0, 4.7, -10.4), V3(0, 4.45, -15)); }; } };
+
 // ---------- build ----------
 const def = SH[shot];
 const envName = def.env[0];

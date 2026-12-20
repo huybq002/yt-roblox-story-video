@@ -27,7 +27,7 @@ function headGeometry() {
 // ---------- Faces: 2D line art drawn on a canvas, wrapped on the front of the head ----------
 const FACE_W = 1024, FACE_H = 768;
 const faceCache = new Map();
-export const EXPRESSIONS = ['neutral', 'happy', 'surprised', 'scared', 'determined', 'singing', 'shout', 'shut', 'sleep', 'panting'];
+export const EXPRESSIONS = ['neutral', 'happy', 'surprised', 'scared', 'determined', 'singing', 'shout', 'shut', 'sleep', 'panting', 'smirk', 'suspicious', 'thinking', 'sad', 'angry', 'embarrassed', 'wink', 'cunning', 'deadpan', 'cry', 'awe'];
 export function faceTexture(expr = 'neutral') {
   if (faceCache.has(expr)) return faceCache.get(expr);
   const c = document.createElement('canvas'); c.width = FACE_W; c.height = FACE_H;
@@ -88,6 +88,55 @@ export function faceTexture(expr = 'neutral') {
     case 'panting':
       closedEye(cx - ex); closedEye(cx + ex); blush(); brow(cx - ex, 10, 235); brow(cx + ex, -10, 235);
       g.beginPath(); g.ellipse(cx, 495, 44, 34, 0, 0, Math.PI * 2); g.fillStyle = '#3a1414'; g.fill(); g.stroke();
+      break;
+    case 'smirk': // confident, one corner up (Tin when he already knows)
+      eye(cx - ex, 58, 50, 1, [10, 2]); eye(cx + ex, 58, 50, 1, [10, 2]); brow(cx - ex, 4, 232); brow(cx + ex, 14, 222);
+      g.beginPath(); g.moveTo(cx - 55, 490); g.quadraticCurveTo(cx + 10, 505, cx + 70, 462); g.stroke();
+      break;
+    case 'suspicious': // narrowed eyes, side glance, one brow lowered
+      eye(cx - ex, 58, 34, 1, [-14, 2]); eye(cx + ex, 58, 34, 1, [-14, 2]); brow(cx - ex, -10, 244, 80); brow(cx + ex, 12, 206, 80);
+      g.beginPath(); g.moveTo(cx - 50, 490); g.lineTo(cx + 50, 486); g.stroke();
+      break;
+    case 'thinking': // looking up and aside, mouth pursed to the side
+      eye(cx - ex, 56, 64, 1, [18, -24]); eye(cx + ex, 56, 64, 1, [18, -24]); brow(cx - ex, 6, 220); brow(cx + ex, -6, 208);
+      g.beginPath(); g.moveTo(cx + 5, 492); g.quadraticCurveTo(cx + 40, 478, cx + 75, 494); g.stroke();
+      break;
+    case 'sad':
+      eye(cx - ex, 56, 66, 0.8, [0, 12]); eye(cx + ex, 56, 66, 0.8, [0, 12]); brow(cx - ex, 18, 226); brow(cx + ex, -18, 226);
+      g.beginPath(); g.moveTo(cx - 55, 505); g.quadraticCurveTo(cx, 465, cx + 55, 505); g.stroke();
+      break;
+    case 'cry':
+      eye(cx - ex, 56, 60, 0.9, [0, 10]); eye(cx + ex, 56, 60, 0.9, [0, 10]); brow(cx - ex, 18, 226); brow(cx + ex, -18, 226);
+      g.save(); g.fillStyle = '#8FD0FF'; g.strokeStyle = '#2F6BD8'; g.lineWidth = 7; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * ex, ey + 60); g.quadraticCurveTo(cx + sx * (ex + 40), ey + 150, cx + sx * (ex + 28), ey + 240); g.lineTo(cx + sx * (ex - 4), ey + 240); g.quadraticCurveTo(cx + sx * (ex - 10), ey + 140, cx + sx * ex, ey + 60); g.fill(); g.stroke(); } g.restore();
+      g.beginPath(); g.ellipse(cx, 505, 52, 38, 0, 0, Math.PI * 2); g.fillStyle = '#3a1414'; g.fill(); g.stroke();
+      break;
+    case 'angry':
+      eye(cx - ex, 56, 46, 1, [6, 6]); eye(cx + ex, 56, 46, 1, [-6, 6]); brow(cx - ex, -28, 238, 96); brow(cx + ex, 28, 238, 96);
+      g.beginPath(); g.moveTo(cx - 65, 500); g.quadraticCurveTo(cx, 460, cx + 65, 500); g.stroke();
+      break;
+    case 'embarrassed':
+      eye(cx - ex, 56, 60, 0.8, [-8, 12]); eye(cx + ex, 56, 60, 0.8, [-8, 12]); blush(); brow(cx - ex, 12, 222); brow(cx + ex, -12, 222);
+      g.beginPath(); g.moveTo(cx - 60, 490); for (let i = 0; i <= 6; i++) g.lineTo(cx - 60 + i * 20, 490 + (i % 2 ? -9 : 9)); g.stroke();
+      g.save(); g.lineWidth = 8; g.strokeStyle = 'rgba(47,107,216,0.75)'; for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(cx + sx * (ex + 80) + k * 14 * sx, ey + 80); g.lineTo(cx + sx * (ex + 70) + k * 14 * sx, ey + 150); g.stroke(); } g.restore();
+      break;
+    case 'wink':
+      eye(cx - ex, 58, 64); closedEye(cx + ex); brow(cx - ex, 4, 215); brow(cx + ex, -6, 222);
+      g.beginPath(); g.moveTo(cx - 70, 470); g.quadraticCurveTo(cx, 540, cx + 70, 466); g.stroke();
+      break;
+    case 'cunning': // villain grin: slit eyes, sharp brows, wide thin smile with teeth line
+      eye(cx - ex, 58, 30, 1, [0, 0]); eye(cx + ex, 58, 30, 1, [0, 0]); brow(cx - ex, -22, 232, 96); brow(cx + ex, 22, 232, 96);
+      g.beginPath(); g.moveTo(cx - 100, 468); g.quadraticCurveTo(cx, 560, cx + 100, 468); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 84, 490); g.lineTo(cx + 84, 490); g.stroke();
+      break;
+    case 'deadpan': // flat, half-lidded
+      eye(cx - ex, 58, 64, 1, [0, 6]); eye(cx + ex, 58, 64, 1, [0, 6]); g.save(); g.fillStyle = '#2B3550'; g.lineWidth = 0;
+      for (const sx of [-1, 1]) { g.beginPath(); g.rect(cx + sx * ex - 66, ey - 76, 132, 70); g.fill(); } g.restore(); g.lineWidth = 14; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * ex - 62, ey - 8); g.lineTo(cx + sx * ex + 62, ey - 8); g.stroke(); }
+      g.beginPath(); g.moveTo(cx - 45, 492); g.lineTo(cx + 45, 492); g.stroke();
+      break;
+    case 'awe': // sparkling eyes, small open mouth
+      eye(cx - ex, 68, 78, 1.25); eye(cx + ex, 68, 78, 1.25); brow(cx - ex, 6, 205); brow(cx + ex, -6, 205);
+      g.save(); g.fillStyle = '#fff'; for (const sx of [-1, 1]) { g.beginPath(); g.arc(cx + sx * ex + 14, ey + 18, 9, 0, 7); g.fill(); } g.restore();
+      g.beginPath(); g.ellipse(cx, 498, 30, 26, 0, 0, Math.PI * 2); g.fillStyle = '#3a1414'; g.fill(); g.stroke();
       break;
     default: // neutral
       eye(cx - ex, 58, 64); eye(cx + ex, 58, 64);

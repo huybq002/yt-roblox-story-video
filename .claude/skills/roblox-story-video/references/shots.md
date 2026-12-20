@@ -109,3 +109,8 @@ Khai báo trong shot: `fx: [{type, t0, t1, x, y, ...}]` (x,y là tỉ lệ 0–1
 | `clue` | vòng tròn khoanh manh mối + nhãn | `r, label, color` |
 | `dark` | bóng tối kịch tính (Con Cáo xuất hiện) | — |
 | `tone` | chấm bán sắc ở rìa khung | `x,y,r,step` |
+
+## Biểu cảm (`avatar.setFace(name)`)
+Cũ: neutral, happy, surprised, scared, determined, singing, shout, shut, sleep, panting.
+Mới (cho series): `smirk` (Tín tự tin, đã biết đáp án), `suspicious` (mắt híp, liếc ngang), `thinking` (nhìn lên, mím miệng), `sad`, `cry`, `angry`, `embarrassed` (đỏ mặt + vạch xanh), `wink`, `cunning` (Con Cáo cười nham hiểm), `deadpan` (mắt lờ đờ, hài), `awe` (mắt lấp lánh).
+Xem thử một mặt: `node render.mjs EXP1 still proj=… page=film t=1 e=<tên> who=kid|su out=… w=540 h=540`.
