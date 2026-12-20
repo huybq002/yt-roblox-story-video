@@ -20,7 +20,7 @@ Mai: Nên mình sẽ cất vào tủ cuối lớp, khóa lại, chìa khóa gi�
 Hùng: Tiết bốn lớp mình học thể dục, cửa lớp sẽ khóa. Lớp trưởng yên tâm, tôi trực nhật, tôi tự khóa.
 Mai: Cảm ơn Hùng. Cậu khóa xong nhớ thử tay nắm nhé.
 Hùng: Ba lần. Tôi luôn thử ba lần.
-Tín kể: [thinking] Hộp xanh dương, nơ trắng, nằm trong cái tủ khóa kín, trong căn phòng khóa kín.
+Tín kể: [thinking+think] Hộp xanh dương, nơ trắng, nằm trong cái tủ khóa kín, trong căn phòng khóa kín.
 Tín kể: Nghe như chuyện không thể có chuyện gì. Mà chuyện gì cũng có thể có chuyện.
 Bơ: Tín ơi, đi thể dục không? Hôm nay thầy cho đá cầu đấy.
 Tín: [deadpan] Tớ có cảm giác mình sắp bị đau chân.
@@ -36,16 +36,16 @@ Bơ: [surprised] Hả? Mất rồi á? Mất hộp quà của cô á?
 Mai: Không có vết cạy, không có vết phá. Tủ khóa nguyên, mà trong tủ trống không.
 Cả lớp: [shout] Ai lấy vậy? Có trộm vào lớp à? Sắp tới giờ tặng cô rồi!
 Tín kể: Ba mươi mốt gương mặt hoảng hốt. Một gương mặt vô cùng bình tĩnh, là của tôi. Và ngay lúc đó...
-Tín kể: Điện thoại trong túi áo tôi rung một cái.
+Tín kể: [neutral+phone] Điện thoại trong túi áo tôi rung một cái.
 Tín kể: [suspicious] Bảng Tin Cú Đêm. Tin nhắn mới. Ẩn danh.
 # ===== PEAK 1 (~25%): TIN NHẮN CÚ ĐÊM + HÙNG BUỘC TỘI =====
 Tín kể: Tôi quên chưa nói. Bảng Tin Cú Đêm là trang tin ẩn danh của trường. Ai gặp chuyện lạ cũng gửi về đó.
 Tín kể: Và người đọc, người trả lời, người duy nhất ngồi sau màn hình, chính là tôi.
 Tín kể: Cú Đêm. Cái tên nghe ngầu hơn nhiều so với cậu bé hay ngáp ở bàn cuối.
-Hùng: Tôi phát hiện ra rồi! Dưới sàn, ngay cạnh tủ, có vụn bánh quy sữa!
-Hùng: Cả lớp này chỉ có một người ngày nào cũng ăn bánh quy sữa trong giờ học. Bơ!
+Hùng: [determined+point] Tôi phát hiện ra rồi! Dưới sàn, ngay cạnh tủ, có vụn bánh quy sữa!
+Hùng: [smirk+point] Cả lớp này chỉ có một người ngày nào cũng ăn bánh quy sữa trong giờ học. Bơ!
 Bơ: [scared] Tớ... tớ có ăn bánh quy sữa thật. Nhưng tớ không có chìa khóa mà!
-Hùng: Chìa khóa có thể đánh lén, có thể làm giả. Tôi không biết. Nhưng vụn bánh thì không biết nói dối.
+Hùng: [smirk+point] Chìa khóa có thể đánh lén, có thể làm giả. Tôi không biết. Nhưng vụn bánh thì không biết nói dối.
 Mai: [suspicious] Bơ, cậu giải thích đi.
 Bơ: [cry] Tớ giải thích gì bây giờ... Tớ chỉ muốn tặng cô cái nơ thôi mà.
 Tín kể: Tôi nhìn Bơ. Cậu ấy đang run thật sự. Cậu bạn thân duy nhất của tôi đang bị cả lớp nhìn như nhìn kẻ trộm.
@@ -61,8 +61,8 @@ Bơ: Tín, cậu đi đâu đấy? Sắp vào học rồi!
 Tín: Đi vệ sinh. Cậu giữ chỗ giùm tớ nhé.
 Bơ: Cậu đi vệ sinh mà cầm theo cả cuốn sổ hả?
 Tín: [embarrassed] Cuốn sổ là... tài liệu để đọc trong lúc đó.
-Tín kể: Bác bảo vệ đang bận pha trà. Cuốn sổ mượn chìa khóa nằm ngay trên bàn.
-Tín kể: Chín giờ bốn mươi. Mượn chìa tủ lớp tám A. Tên người mượn: Cô Lan.
+Tín kể: [neutral+read] Bác bảo vệ đang bận pha trà. Cuốn sổ mượn chìa khóa nằm ngay trên bàn.
+Tín kể: [neutral+read] Chín giờ bốn mươi. Mượn chìa tủ lớp tám A. Tên người mượn: Cô Lan.
 Tín kể: [surprised] Cô Lan? Chính cô là người mượn chìa mở cái tủ chứa quà của mình?
 Tín kể: Không thể nào. Vì dữ kiện thứ ba nằm trên bảng thông báo ngoài hành lang: lịch họp tổ Văn.
 Tín kể: Họp tổ Văn, tám giờ năm mươi đến mười giờ mười, phòng họp lầu ba. Cô Lan ngồi họp đúng lúc đó, với mười một giáo viên khác.
@@ -71,9 +71,9 @@ Tín kể: Và đóng chưa giỏi, vì cái tên ký trong sổ có một đi�
 Tín kể: [thinking] Cô Lan viết chữ L có một móc nhỏ ở trên đầu, tôi thấy hàng trăm lần trên các bài kiểm tra. Còn chữ L trong sổ thì trơn tru, như người ta mới tập viết lại.
 Tín kể: Và ở góc trang sổ có một vết xé nhỏ. Hình tam giác. Như ai đó vừa xé mất một góc giấy.
 # ===== PEAK 2 (~50%): SUÝT LỘ THÂN PHẬN =====
-Mai: Tín?
+Mai: [neutral+hips] Tín?
 Tín kể: [scared] Tôi giật nảy mình. Mai đứng ngay sau lưng. Tay tôi vẫn đang cầm cuốn sổ mượn chìa khóa.
-Mai: [suspicious] Cậu đang làm gì ở phòng bảo vệ giờ ra chơi vậy?
+Mai: [suspicious+hips] Cậu đang làm gì ở phòng bảo vệ giờ ra chơi vậy?
 Tín: Tớ... đang tìm chỗ xin thêm chìa khóa tủ cá nhân. Của tớ bị kẹt.
 Mai: Tủ cá nhân của cậu ở lầu hai. Phòng bảo vệ không phát chìa tủ cá nhân.
 Tín: [embarrassed] Ờ thì... tớ hỏi cho chắc.
@@ -107,22 +107,22 @@ Tín kể: [thinking] Vậy ai nên là người mở nó? Một người không
 Tín: Mai ơi, cho tớ hỏi một câu thôi.
 Mai: Cậu lại sắp hỏi chuyện gì lạ nữa à?
 Tín: Cậu nhớ hộp quà to cỡ nào không? Nếu không phải mang trên tay, thì người ta sẽ chở nó bằng cái gì?
-Mai: [thinking] Bằng cái gì đó có bánh xe... Xe đẩy! Xe đẩy sách của thư viện!
+Mai: [thinking+think] Bằng cái gì đó có bánh xe... Xe đẩy! Xe đẩy sách của thư viện!
 Tín kể: Chỉ cần đẩy một chút. Mai thông minh hơn tôi tưởng. Cậu ấy tự đi tới câu trả lời, y như tôi mong.
-Mai: Đi, cả lớp! Chúng ta tới thư viện!
+Mai: [determined+point] Đi, cả lớp! Chúng ta tới thư viện!
 Hùng: Tại sao lại thư viện? Dấu vụn bánh rõ ràng nằm ở lớp!
 Mai: Vì vụn bánh không biết đi. Còn xe đẩy thì có bánh xe, Hùng ạ.
 Hùng: [embarrassed] ...Cái đó cũng hợp lý.
 Tín kể: Cả lớp kéo nhau vào thư viện, trong lúc tôi lùi lại phía sau, ngáp một cái cho thật tự nhiên.
 Cô Thủ Thư: Chiếc xe đẩy ở phòng sau. Tấm vải vẫn nằm yên.
 Mai: Em xin phép cô.
-Mai: [awe] Ôi! Hộp quà! Nơ trắng còn nguyên!
+Mai: [awe+pull] Ôi! Hộp quà! Nơ trắng còn nguyên!
 Cả lớp: [happy] Tìm thấy rồi! Tìm thấy rồi!
-Bơ: [cry] Tớ không phải kẻ trộm! Tớ không phải kẻ trộm! Hu hu!
+Bơ: [cry+facepalm] Tớ không phải kẻ trộm! Tớ không phải kẻ trộm! Hu hu!
 Mai: Bơ, tớ xin lỗi. Tớ đã nghi cậu.
 Bơ: Không sao. Tớ vui quá nên cũng quên giận rồi.
 Hùng: [embarrassed] Tôi cũng... xin lỗi. Suy luận của tôi hơi vội. Vụn bánh quy sữa là của Bơ, nhưng nó rơi ở đó từ buổi sáng.
-Tín kể: Không ai hỏi vì sao vụn bánh nằm ở sàn, còn tủ thì khóa. Tôi cũng không nhắc. Có những câu trả lời nên để ai đó tự tìm ra.
+Tín kể: [neutral+hips] Không ai hỏi vì sao vụn bánh nằm ở sàn, còn tủ thì khóa. Tôi cũng không nhắc. Có những câu trả lời nên để ai đó tự tìm ra.
 # ===== PEAK 3 (~75%): MAI LẠI NGHI + LỜI NHẮN =====
 Mai: Chờ đã. Mình có một câu hỏi.
 Mai: Tín, sao lúc nãy cậu hỏi mình đúng câu về xe đẩy? Cậu biết từ trước đúng không?
@@ -130,7 +130,7 @@ Tín: [deadpan] Tớ chỉ đoán thôi. Tớ hay đoán bừa mà.
 Mai: [suspicious] Đoán bừa mà đúng liền ba lần trong một buổi sáng sao?
 Tín kể: May mà lúc đó cô Lan bước vào.
 Cô Lan: Sao cả lớp lại ở thư viện thế này?
-Mai: [happy] Dạ, tụi em... tụi em có quà cho cô ạ!
+Mai: [happy+hold] Dạ, tụi em... tụi em có quà cho cô ạ!
 Cô Lan: Ôi, cô cảm ơn các em nhiều lắm. Hộp quà đẹp quá.
 Tín kể: Cô cười. Tấm thiệp có ba mươi hai chữ ký được bày lên bàn. Bơ lau nước mắt, cười toe toét.
 Tín kể: Vụ đầu tiên xong. Chỉ là một cái hộp. Không ai bị phạt, không ai bị nghi oan.

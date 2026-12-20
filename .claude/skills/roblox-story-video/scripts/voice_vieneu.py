@@ -22,12 +22,12 @@ def parse(path):
     for raw in open(path, encoding='utf-8').read().strip().split('\n'):
         if not raw.strip() or raw.lstrip().startswith('#'): continue   # blank lines and # comments (act/scene markers) are skipped
         m = re.match(r'^\s*([^:\[\]]{1,24}):\s*(.*)$', raw); spk, txt = (m.group(1).strip(), m.group(2)) if m else ('Dẫn', raw.strip())
-        expr = None; m2 = re.match(r'^\[([a-z_]+)\]\s*', txt)
-        if m2 and m2.group(1) in EXPR: expr = m2.group(1); txt = txt[m2.end():]
+        expr = act = None; m2 = re.match(r'^\[([a-z_]*)(?:\+([a-z_]+))?\]\s*', txt)   # [expr], [expr+act], [+act]
+        if m2 and (m2.group(1) in EXPR or not m2.group(1)): expr = m2.group(1) or None; act = m2.group(2); txt = txt[m2.end():]
         def tag(mm):
             k = mm.group(1).lower(); return MAP.get(k, mm.group(0) if mm.group(0) in ('[cười]', '[thở dài]', '[hắng giọng]') else '')
         txt = re.sub(r'\[([^\]]+)\]', tag, txt); txt = re.sub(r'\s+', ' ', txt).strip()
-        out.append({'spk': spk, 'text': txt, 'expr': expr})
+        out.append({'spk': spk, 'text': txt, 'expr': expr, 'act': act})
     return out
 EXPR = {'neutral','happy','surprised','scared','determined','singing','shout','shut','sleep','panting','smirk','suspicious','thinking','sad','cry','angry','embarrassed','wink','cunning','deadpan','awe'}
 
@@ -75,7 +75,7 @@ def main():
         for w, wt in zip(toks, wts):
             if re.fullmatch(r'\[[^\]]*\]', w): continue
             words.append({'line': i, 'w': w, 's': round(s0 + acc * (t - s0), 3), 'e': round(s0 + (acc + wt) * (t - s0), 3), 'spk': l['spk']}); acc += wt
-        spk_ranges.append({'line': i, 'spk': l['spk'], 's': round(s0, 3), 'e': round(t, 3), 'expr': l['expr']})
+        spk_ranges.append({'line': i, 'spk': l['spk'], 's': round(s0, 3), 'e': round(t, 3), 'expr': l['expr'], 'act': l['act']})
         g = pauses.get(i, 0) + (gap if i + 1 < len(lines) else 0.0)
         if i + 1 < len(lines) and lines[i + 1]['spk'] == l['spk']: g = pauses.get(i, 0) + gap * 0.65
         buf.append(np.zeros(int(g * SR), np.float32)); t += g

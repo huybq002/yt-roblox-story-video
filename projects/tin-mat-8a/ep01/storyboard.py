@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 lines = []
 for raw in open(os.path.join(HERE, 'script.txt'), encoding='utf-8').read().split('\n'):
     if not raw.strip() or raw.startswith('#'): continue
-    m = re.match(r'^([^:\[\]]{1,24}):\s*(?:\[([a-z_]+)\]\s*)?(.*)$', raw); lines.append((m.group(1).strip(), m.group(2), m.group(3)))
+    m = re.match(r'^([^:\[\]]{1,24}):\s*(?:\[([a-z_]*)(?:\+[a-z_]+)?\]\s*)?(.*)$', raw); lines.append((m.group(1).strip(), m.group(2), m.group(3)))
 ID = {'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan'}
 # (first line, last line, location, time of day)   location: CLS COR LIB LBF GRD BED SCH(establishing only)
 BLOCKS = [(0, 6, 'CLS', 'morning'), (7, 7, 'SCH', 'noon'), (8, 24, 'CLS', 'morning'), (25, 52, 'CLS', 'morning'), (53, 56, 'COR', 'morning'), (57, 59, 'GRD', 'morning'),

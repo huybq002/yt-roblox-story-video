@@ -442,7 +442,7 @@ SH.EXP1 = { env: ['class', 'morning'], fov: 38, async setup(E) { const a = add(Q
 
 // ---------- data-driven series shots (stage.js) ----------
 let FXDYN = null;
-const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, setFx: (v) => { FXDYN = v; } });
+const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, spkLines: () => (SPK ? SPK.lines : []), getPost: () => post, setFx: (v) => { FXDYN = v; } });
 // ---------- build ----------
 const def = SH[shot] || STG.dyn(shot);
 const envName = def.env[0];
