@@ -100,7 +100,7 @@ Nguồn giọng chưa chốt. Cách đang dùng (ancavn.com qua trình duyệt �
 | Giai đoạn | Việc | Kết quả kiểm chứng |
 |---|---|---|
 | 0 | Chốt bible, chọn giọng thử | tài liệu này |
-| 1 | Giao diện màu và toon shading, thử trên cảnh sẵn có | contact sheet so sánh trước/sau |
+| 1 | Giao diện màu và toon shading, thử trên cảnh sẵn có | **Xong bản đầu** (`look=anime`, xem `demos/look-anime-vs-classic.jpg`); còn chỉnh tông theo môi trường học đường |
 | 2 | Môi trường: lớp học, hành lang, sân trường | vài cảnh dựng thử |
 | 3 | Đạo cụ, biểu cảm mới, dáng ngồi | cảnh lớp học có người ngồi |
 | 4 | Hệ nhiều giọng (mục 6) | một đoạn hội thoại 30 s |

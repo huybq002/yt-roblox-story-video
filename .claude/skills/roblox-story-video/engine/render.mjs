@@ -1,5 +1,6 @@
 // Render one shot of a project with headless Chrome.
-// node render.mjs <SHOT> still|clip proj=<project dir> page=film|scene [t=1.2] [t0=12.3] [dur=3] [fps=30] [sub=2] [tod=noon] out=<path rel. to proj>
+// node render.mjs <SHOT> still|clip proj=<project dir> page=film|scene [t=1.2] [t0=12.3] [dur=3] [fps=30] [sub=2] [tod=noon] [look=anime|classic] out=<path rel. to proj>
+// look: also settable with env LOOK=anime (default classic).
 // Files are served from the project dir first (cast.json, film_words.json), then from this engine dir.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,12 +24,14 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new',
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', `--window-size=${W},${H}`],
+  // macOS: Metal GPU. Linux (cloud): software GL via SwiftShader, sandbox off (runs as root in a container). Extra flags: CHROME_ARGS="--a --b".
+  args: [...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl']),
+    '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', `--window-size=${W},${H}`, ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ') : [])],
 });
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('[pageerror]', e.message));
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
-const q = new URLSearchParams({ shot, ...(o.t0 ? { t0: o.t0 } : {}), ...(o.tod ? { tod: o.tod } : {}), ...(o.pr ? { pr: o.pr } : {}) });
+const q = new URLSearchParams({ shot, ...(o.t0 ? { t0: o.t0 } : {}), ...(o.tod ? { tod: o.tod } : {}), ...(o.pr ? { pr: o.pr } : {}), ...((o.look || process.env.LOOK) ? { look: o.look || process.env.LOOK } : {}) });
 await page.goto(`http://localhost:${server.address().port}/${o.page || 'film'}.html?${q}`, { waitUntil: 'load' });
 await page.waitForFunction('window.ready === true', { timeout: 180000 });
 const shoot = async (t, file) => { await page.evaluate(t => window.renderAt(t), t); await page.screenshot({ path: file, type: 'jpeg', quality: 93 }); };

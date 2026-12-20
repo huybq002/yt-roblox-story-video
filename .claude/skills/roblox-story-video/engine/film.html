@@ -6,10 +6,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000}
 canvas{display:block;width:100vw!important;height:100vh!important}
 #cap{position:fixed;left:50%;top:69%;transform:translate(-50%,-50%);font:800 clamp(40px,7.6vw,96px)/1 'Be Vietnam Pro',system-ui,sans-serif;color:#fff;-webkit-text-stroke:12px #000;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.55);white-space:nowrap;letter-spacing:-.01em;z-index:2}
 </style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/three_shim.js","three-real":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body><div id="cap"></div><div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none"></div>
 <script type="module">
 import * as THREE from 'three';
+import * as Look from './look.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -29,7 +30,7 @@ const Wd = innerWidth, Hd = innerHeight;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(['A', 'A2', 'C', 'E'].includes(shot) ? 1.5 : 1.25); renderer.setSize(Wd, Hd);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0; Look.applyRenderer(renderer);
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, Wd / Hd, 0.1, 9000);
@@ -41,29 +42,30 @@ let update = () => {}; let words = []; let post = {};
 
 function envFromSky(sky) { const s = new THREE.Scene(); const m = sky.clone(); m.material = sky.material.clone(); m.material.uniforms.sunCol.value = new THREE.Color(0, 0, 0); m.material.uniforms.glowCol.value = sky.material.uniforms.glowCol.value.clone().multiplyScalar(0.3); s.add(m); return pmrem.fromScene(s, 0, 0.1, 5000).texture; }
 function makeSun(dir, color, intensity, span = 40) {
-  const sun = new THREE.DirectionalLight(color, intensity); sun.castShadow = true;
+  const sun = new THREE.DirectionalLight(color, intensity * (Look.LOOK ? Look.LOOK.sunScale : 1)); sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = c.bottom = -span; c.right = c.top = span; c.near = 1; c.far = 1400;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.userData.dir = dir.clone().normalize();
   sun.follow = (p) => { sun.target.position.copy(p); sun.position.copy(p).addScaledVector(sun.userData.dir, 600); };
   scene.add(sun, sun.target); return sun;
 }
 function composerFor({ dof, ao = true, bloom = [0.45, 0.6, 0.85], grade = {} }) {
-  grade = { sat: 1.06, con: 1.06, vig: 0.28, tint: [1, 1, 1], ...grade };
+  grade = { sat: 1.06, con: 1.06, vig: 0.28, tint: [1, 1, 1], ...Look.gradeDefaults(), ...grade }; bloom = Look.bloomFor(bloom);
   const comp = new EffectComposer(renderer); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(Wd, Hd);
   comp.addPass(new RenderPass(scene, camera));
-  if (ao) { const g = new GTAOPass(scene, camera, Wd, Hd); g.blendIntensity = 0.85; comp.addPass(g); }
+  if (ao) { const g = new GTAOPass(scene, camera, Wd, Hd); g.blendIntensity = Look.LOOK ? Look.LOOK.aoBlend : 0.85; comp.addPass(g); }
   if (dof) { post.bokeh = new BokehPass(scene, camera, { focus: 10, aperture: dof, maxblur: 0.008 }); comp.addPass(post.bokeh); }
   comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c.rgb * min(1.0, 12.0 / max(m, 1e-4)), c.a); }' }));
   comp.addPass(new UnrealBloomPass(new THREE.Vector2(Wd, Hd), ...bloom));
   comp.addPass(new OutputPass());
-  comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: grade.sat }, con: { value: grade.con }, vig: { value: grade.vig }, tint: { value: new THREE.Vector3(...grade.tint) } },
+  comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: grade.sat }, con: { value: grade.con }, vig: { value: grade.vig }, gam: { value: grade.gam ?? 1 }, tint: { value: new THREE.Vector3(...grade.tint) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, vig; uniform vec3 tint; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, vig, gam; uniform vec3 tint; varying vec2 vUv;
       void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat);
-        c = clamp(((c * tint) - 0.5) * con + 0.5, 0.0, 1.0); c = c*c*(3.0-2.0*c)*0.25 + c*0.75;
+        c = clamp(((c * tint) - 0.5) * con + 0.5, 0.0, 1.0); c = c*c*(3.0-2.0*c)*0.25 + c*0.75; c = pow(c, vec3(gam));
         vec2 q = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
         gl_FragColor = vec4(c, 1.0); }` }));
+  { const r = comp.render.bind(comp); let n = 0; comp.render = (...a) => { if (n++ < 2) Look.finalize(scene); return r(...a); }; }
   return comp;
 }
 const shake = (t, amt) => new THREE.Vector3(Math.sin(t * 37.1) + Math.sin(t * 23.3) * 0.6, Math.sin(t * 31.7 + 1) + Math.sin(t * 19.9) * 0.5, Math.sin(t * 29.3 + 2) * 0.5).multiplyScalar(amt);
@@ -94,6 +96,7 @@ const TOD = {
   dusk: { sunDir: [-0.6, 0.03, 0.8], sky: { zenith: '#1B2450', horizon: '#D9714A', groundSky: '#3A2A30', sunCol: '#FF9A60', glowCol: '#FF7040', cloudLit: '#E08A70', cloudDark: '#3E3150', cover: 0.5, sunSize: 1.3 }, fog: ['#7E5A60', 0.0007], sun: ['#FF9A6A', 1.7], env: 0.5, lit: 0.7, lamps: true },
   wet: { sunDir: [-0.35, 0.5, 0.79], sky: { zenith: '#3B5E8F', horizon: '#A9BCC8', groundSky: '#55606A', sunCol: '#FFF4E0', glowCol: '#FFF0D8', cloudLit: '#F4F4F4', cloudDark: '#69768A', cover: 0.66 }, fog: ['#A7B6C0', 0.0009], sun: ['#FFF1DC', 2.8], env: 0.6, lit: 0, lamps: false },
 };
+Look.applyTod(TOD);
 function skyAndSun(tod) {
   const P = TOD[tod]; const sunDir = V3(...P.sunDir).normalize();
   const sky = W.makeSky({ sunDir, ...P.sky }); scene.add(sky); scene.environment = envFromSky(sky); scene.environmentIntensity = P.env;

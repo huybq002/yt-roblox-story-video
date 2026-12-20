@@ -1,6 +1,7 @@
 // Blocky R6-style avatar built procedurally. 1 unit = 1 stud. Feet at y=0, ~5.3 studs tall.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { addOutline } from './look.js';
 
 const geoCache = new Map();
 const rbox = (w, h, d, r = 0.1) => {
@@ -231,6 +232,7 @@ export function makeAvatar(style = {}) {
       head.rotation.set(headX, headY, 0);
     },
   };
+  addOutline(root);
   return api;
 }
 
