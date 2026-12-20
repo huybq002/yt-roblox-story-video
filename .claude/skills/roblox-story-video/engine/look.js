@@ -5,10 +5,21 @@ import * as THREE from 'three';
 export const NAME = new URLSearchParams(location.search).get('look') || 'classic';
 export const ANIME = NAME === 'anime';
 
-// Palettes (`?pal=soft|cream`, render.mjs: pal=... or env PAL=...). Each one sets the sky/sun/fog per time of day (merged over TOD
+// Palettes (`?pal=clear|soft|cream`, render.mjs: pal=... or env PAL=...). Each one sets the sky/sun/fog per time of day (merged over TOD
 // in film.html), the grade and the fill-light colour. Keep saturation moderate: bright, not glaring.
-export const PAL = new URLSearchParams(location.search).get('pal') || 'soft';
+export const PAL = new URLSearchParams(location.search).get('pal') || 'clear';
 const PALETTES = {
+  // clear: official-Roblox-art daylight. Neutral white sun, deep saturated blue sky with white puffy clouds, cool blue shadows,
+  // clean primary colours. Not warm, not pastel.
+  clear: {
+    grade: { sat: 1.18, con: 1.08, vig: 0.08, gam: 0.95, tint: [1.0, 1.0, 1.015] }, exposure: 1.0, hemi: { intensity: 2.4, sky: 0.5, ground: '#E4E8F2' },
+    tod: {
+      noon: { sky: { zenith: '#1F7FEA', horizon: '#9EDCFF', groundSky: '#6FC2F5', sunCol: '#FFFFFF', glowCol: '#F2FAFF', cloudLit: '#FFFFFF', cloudDark: '#A6C4EC', cover: 0.5 }, fog: ['#A9DDF8', 0.0004], sun: ['#FFFFFF', 3.4] },
+      morning: { sky: { zenith: '#2C86F0', horizon: '#B5E3FF', groundSky: '#7CC8F5', sunCol: '#FFFFFF', glowCol: '#FFF4DA', cloudLit: '#FFFFFF', cloudDark: '#B0C4EE', cover: 0.5 }, fog: ['#BDE6FA', 0.0004], sun: ['#FFFFFF', 3.3] },
+      dusk: { sky: { zenith: '#3560D8', horizon: '#FFA27E', groundSky: '#7A5AC0', sunCol: '#FFC898', glowCol: '#FF8C70', cloudLit: '#FFAE96', cloudDark: '#7A62C0', cover: 0.5, sunSize: 1.3 }, fog: ['#B8749E', 0.0004], sun: ['#FFC9A0', 2.4] },
+      wet: { sky: { zenith: '#4B86E0', horizon: '#C9E4FA', groundSky: '#86B2E4', sunCol: '#FFFFFF', glowCol: '#F4FAFF', cloudLit: '#FFFFFF', cloudDark: '#8FA6CC', cover: 0.62 }, fog: ['#BBD8F2', 0.0006], sun: ['#FFFFFF', 3.0] },
+    },
+  },
   // soft: airy pastel sky, cool shadows, clean daylight
   soft: {
     grade: { sat: 1.1, con: 1.04, vig: 0.1, gam: 0.9 }, exposure: 1.04, hemi: { intensity: 1.7, sky: 0.5, ground: '#FFE2CC' },
@@ -36,7 +47,7 @@ export const LOOK = !ANIME ? null : {
   aoBlend: 0.3, bloomScale: 0.65, bloomThresholdAdd: 0.06,
   sunScale: 0.36,                              // toon surfaces are not tone-compressed like PBR: keep the sun lower
   outline: { color: '#2A1646', px: 5, maxWorld: 0.09 },  // line width in output pixels, capped in world units so far crowds stay clean
-  ...(PALETTES[PAL] || PALETTES.soft),
+  ...(PALETTES[PAL] || PALETTES.clear),
 };
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);

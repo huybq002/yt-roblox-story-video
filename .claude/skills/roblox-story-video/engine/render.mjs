@@ -1,6 +1,6 @@
 // Render one shot of a project with headless Chrome.
 // node render.mjs <SHOT> still|clip proj=<project dir> page=film|scene [t=1.2] [t0=12.3] [dur=3] [fps=30] [sub=2] [tod=noon] [look=anime|classic] out=<path rel. to proj>
-// look: also settable with env LOOK=anime (default classic). pal=soft|cream (env PAL) picks the anime palette (default soft).
+// look: also settable with env LOOK=anime (default classic). pal=clear|soft|cream (env PAL) picks the anime palette (default clear).
 // Files are served from the project dir first (cast.json, film_words.json), then from this engine dir.
 import http from 'node:http';
 import fs from 'node:fs';

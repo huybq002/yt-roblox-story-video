@@ -75,6 +75,8 @@ Quy tắc chung: không có cảnh tối u ám. Ban đêm vẫn rực: xanh navy
 | Điểm nhấn UI | xanh ngọc điện | `#18F0E0` |
 | Cảnh báo | hồng đỏ | `#FF2F6B` |
 
+**Cập nhật (sau khi xem ảnh tham chiếu của bạn):** hướng màu chốt là kiểu ảnh quảng bá Roblox chính thức, không pastel và không ấm: ánh sáng trắng trung tính, trời xanh dương đậm (`#1F7FEA` lên `#9EDCFF` ở chân trời), mây trắng khối, biển xanh ngọc, cỏ xanh lá thuần, điểm nhấn cam/vàng/đỏ cơ bản, bóng đổ sáng và hơi lạnh. Đã cài thành `pal=clear` trong `engine/look.js`. Bảng màu nền ở dưới là bản đề xuất ban đầu, dùng làm tham khảo cho màu nhân vật và đạo cụ.
+
 **Ngôn ngữ hình ảnh anime (cần thêm vào engine)**
 - Toon shading hai–ba bậc và viền đen mỏng quanh nhân vật, thay cho PBR bán thực hiện tại.
 - Bầu trời với mây tích khối lớn, tia sáng xuyên qua cửa sổ lớp, cánh hoa rơi sân trường.
