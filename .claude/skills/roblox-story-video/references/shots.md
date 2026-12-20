@@ -95,3 +95,17 @@ Môi trường `city` (file `engine/city.js`): phố chính chạy dọc trục 
 | CLS2 | `class` | Tín và bạn ngồi bàn cuối, helper `sit()` |
 
 `envClass` dựng phòng 44×34, cửa sổ bên trái nhìn ra thành phố thấp tầng; `E.seat(i,j)` trả vị trí ghế, `E.ceil.visible=false` để bỏ trần khi quay góc cao.
+
+## Hiệu ứng manga (`engine/fx.js`, tông lạnh mực xanh navy + trắng băng)
+Khai báo trong shot: `fx: [{type, t0, t1, x, y, ...}]` (x,y là tỉ lệ 0–1 của khung). Test: `FX1`.
+| type | Dùng cho | Tham số |
+|---|---|---|
+| `speed` | tốc độ / sốc | `x,y` tâm |
+| `focus` | khoảnh khắc "à ra rồi" (vạch trắng hội tụ) | `x,y` |
+| `burst` | va chạm, tiếng động, twist | `text, size, color` |
+| `mark` | dấu `!` / `?` trên đầu | `text, size` |
+| `sweat` | giọt mồ hôi lo lắng | `x,y,size` |
+| `sparkle` | lấp lánh khi phát hiện manh mối | `n, spread` |
+| `clue` | vòng tròn khoanh manh mối + nhãn | `r, label, color` |
+| `dark` | bóng tối kịch tính (Con Cáo xuất hiện) | — |
+| `tone` | chấm bán sắc ở rìa khung | `x,y,r,step` |
