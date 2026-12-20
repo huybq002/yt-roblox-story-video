@@ -20,7 +20,7 @@ Tín ngồi bàn cuối lớp 8A, điểm trung bình, hay ngủ gật, bị c�
 Mỗi nhân vật cần **một giọng riêng**. Chọn giọng cụ thể khi làm bước giọng đọc (xem mục 6).
 
 ## 3. Cấu trúc kiểu anime
-- **Một mùa = 12 tập, chia 3 hồi**, mỗi tập 3–4 phút.
+- **Một mùa = 12 tập, chia 3 hồi**, mỗi tập **8–9 phút** (đã chốt, xem `docs/research-video-length.md`).
 - **Mỗi tập** có hai lớp: một vụ độc lập (mở và đóng trong tập) và một tuyến nối tiếp (đẩy mạch truyện chung).
 - **Khung tập:**
   1. Cold open (hook 5–10 s).
@@ -31,6 +31,14 @@ Mỗi nhân vật cần **một giọng riêng**. Chọn giọng cụ thể khi 
   6. Cliffhanger: một tin nhắn, một chiếc đuôi cáo, một nhân vật xuất hiện.
   7. Thẻ "Tập sau" 3 s.
 - **Tập đầu của mỗi hồi** có đoạn "Tập trước" ngắn. Mỗi tập có một câu kết vòng lặp theo giọng kể của Tín.
+
+### Ngân sách một tập 8–9 phút (đã chốt)
+- Kịch bản khoảng 120–130 dòng, khoảng 8.000 ký tự (skill hiện tại: 44–48 dòng cho 3 phút).
+- Ba "đỉnh" quan tâm ở khoảng 25%, 50%, 75% thời lượng, mỗi đỉnh là một manh mối, một cú suýt lộ thân phận, hoặc một cú lật.
+- Chia thành các mini-arc 30–60 giây; hook trong 15–30 giây đầu; cliffhanger ở cuối.
+- Khoảng 150–200 cảnh mỗi tập (cắt 2,5–4 s một cảnh), nên danh mục cảnh cần nhiều biến thể để không lặp.
+- Render ước tính 30–40 phút; giọng ước tính khoảng 8.000 credit ancavn nếu dùng cách hiện tại.
+- Mỗi tập kèm một Short 25–40 giây làm mồi.
 
 ## 4. Mùa 1: 12 tập
 ### Hồi 1, "Bàn Cuối" (tập 1–4): dựng thế giới và bí mật
@@ -97,7 +105,7 @@ Nguồn giọng chưa chốt. Cách đang dùng (ancavn.com qua trình duyệt �
 | 3 | Đạo cụ, biểu cảm mới, dáng ngồi | cảnh lớp học có người ngồi |
 | 4 | Hệ nhiều giọng (mục 6) | một đoạn hội thoại 30 s |
 | 5 | Lớp đồ họa manh mối và hiệu ứng manga | cảnh điều tra mẫu |
-| 6 | Tập 1 hoàn chỉnh + Short + publish kit | video 3–4 phút |
+| 6 | Tập 1 hoàn chỉnh + Short + publish kit | video 8–9 phút |
 
 ## 8. Rủi ro đã biết
 - `setup.sh` viết cho macOS (mlx-whisper, Chrome ở `/Applications`). Trên Linux phải đổi bước căn thời gian giọng và đường dẫn Chrome.
