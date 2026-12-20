@@ -22,7 +22,7 @@ function facade(wall, glass, kind, lit, seed) {
       const x = i * cw, y = j * cw;
       const inset = kind === 'glass' ? cw * 0.04 : cw * 0.17, top = kind === 'glass' ? cw * 0.04 : cw * 0.2;
       const wx = x + inset, wy = y + top, ww = cw - inset * 2, wh = cw - top - (kind === 'glass' ? cw * 0.04 : cw * 0.22);
-      if (isLit) { if (R() < lit) { g.fillStyle = R() < 0.5 ? '#FFE9A8' : '#FFFFFF'; g.fillRect(wx, wy, ww, wh); } continue; }
+      if (isLit) { if (R() < lit) { g.fillStyle = R() < 0.5 ? '#DCEBFF' : '#FFFFFF'; g.fillRect(wx, wy, ww, wh); } continue; }
       const grd = g.createLinearGradient(wx, wy, wx + ww, wy + wh); grd.addColorStop(0, glass); grd.addColorStop(1, shade(glass, -28));
       g.fillStyle = grd; g.fillRect(wx, wy, ww, wh);
       g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(wx, wy + wh * 0.55); g.lineTo(wx + ww * 0.55, wy); g.lineTo(wx + ww * 0.8, wy); g.lineTo(wx, wy + wh * 0.85); g.fill();
@@ -50,10 +50,11 @@ function tileUV(geo, w, h, d) {
 }
 
 // mostly neutral walls, a few soft accents (keeps the street bright but not glaring)
-const WALLS = ['#F4F1EA', '#FFFFFF', '#E6ECF5', '#F0E6D2', '#D9E4F2', '#F4F1EA', '#E6ECF5', '#FFFFFF', '#FFD98A', '#FFB27A', '#9FD8F5', '#B8E3A8'];
-const GLASS = ['#6FC1FF', '#8FD3FF', '#5AB0F0', '#9ADCF8'];
+const WALLS = ['#F3F6FA', '#FFFFFF', '#E3EAF3', '#D6E2F0', '#EDF1F7', '#C9D9EC', '#E3EAF3', '#FFFFFF', '#BFD3EA', '#CFE3E8', '#D8D4F0'];
+const GLASS = ['#7FA6D6', '#8CB4E0', '#6E98CC', '#9BC0E6'];
 
-export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520, xMax = 520 }) {
+// reserve: [{ side: -1|1, x0, x1 }] lots left empty (e.g. for the school). lowrise: 4-9 floors everywhere (view from a classroom window).
+export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520, xMax = 520, reserve = [], lowrise = false }) {
   const R = rng(seed); const pick = a => a[Math.floor(R() * a.length)];
   const group = new THREE.Group(); scene.add(group);
   const M = (o) => new THREE.MeshStandardMaterial(o);
@@ -61,8 +62,8 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
 
   // ---- ground, road, sidewalks, markings ----
   const FAR = 3000;
-  add(new THREE.PlaneGeometry(FAR * 2, FAR * 2), M({ color: '#8FD36B' }), 0, -0.05, 0, group, false).rotation.x = -Math.PI / 2;
-  const asphalt = M({ color: '#A3ABBB' });
+  add(new THREE.PlaneGeometry(FAR * 2, FAR * 2), M({ color: '#9CC9B0' }), 0, -0.05, 0, group, false).rotation.x = -Math.PI / 2;
+  const asphalt = M({ color: '#8E99AE' });
   add(new THREE.PlaneGeometry(xMax - xMin + 400, ROAD_HALF * 2), asphalt, 0, 0.02, 0, group, false).rotation.x = -Math.PI / 2;
   const tile = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#DDE3EC'; g.fillRect(0, 0, w, h); g.strokeStyle = '#B9C2D0'; g.lineWidth = 4; g.strokeRect(0, 0, w, h); });
   tile.repeat.set(120, 4);
@@ -73,7 +74,7 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
     add(new THREE.BoxGeometry(xMax - xMin + 400, WALK_Y + 0.1, 0.8), M({ color: '#C3CAD6' }), 0, WALK_Y / 2 + 0.05, side * ROAD_HALF, group, false);
   }
   // cross streets (asphalt strips) and zebra crossings
-  const white = M({ color: '#FFFFFF' }), yellow = M({ color: '#FFD23F' });
+  const white = M({ color: '#FFFFFF' }), yellow = M({ color: '#DDE6F2' });
   for (const cx of cross) {
     add(new THREE.PlaneGeometry(36, 700), asphalt, cx, 0.03, 0, group, false).rotation.x = -Math.PI / 2;
     for (const sd of [-1, 1]) for (let k = -5; k <= 5; k++) add(new THREE.BoxGeometry(5, 0.06, 1.6), white, cx + sd * 21, 0.06, k * 3.2, group, false);
@@ -96,11 +97,11 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
     const shopM = M({ map: shopCache.get(sk) }); const sg = new THREE.BoxGeometry(w + 0.4, CELL_H, d + 0.4); const suv = sg.attributes.uv;
     for (let i = 0; i < suv.count; i++) suv.setX(i, suv.getX(i) * Math.max(1, Math.round(w / 24)));
     add(sg, shopM, 0, CELL_H / 2, 0, g);
-    const awn = add(new THREE.BoxGeometry(w - 2, 0.5, 5), M({ map: STRIPES(pick(['#FF4D4D', '#2F7BFF', '#FFB400', '#2EC27E']), '#FFFFFF', Math.max(3, Math.round(w / 6))) }), 0, CELL_H * 0.62, -side * (d / 2 + 2.2), g);
+    const awn = add(new THREE.BoxGeometry(w - 2, 0.5, 5), M({ map: STRIPES(pick(['#3A6FD0', '#2E9FB8', '#6A7FD8', '#4FB3A5']), '#FFFFFF', Math.max(3, Math.round(w / 6))) }), 0, CELL_H * 0.62, -side * (d / 2 + 2.2), g);
     awn.rotation.x = side * 0.18;
     // rooftop clutter
     for (let i = 0; i < 2 + Math.floor(R() * 3); i++) add(new THREE.BoxGeometry(3 + R() * 4, 2 + R() * 2, 3 + R() * 3), M({ color: pick(['#D9DEE6', '#AEB7C4']) }), (R() - 0.5) * (w - 8), h + 1.2, (R() - 0.5) * (d - 10), g);
-    if (R() < 0.35) add(new THREE.CylinderGeometry(3, 3, 6, 14), M({ color: '#E2884C' }), (R() - 0.5) * (w - 10), h + 4, (R() - 0.5) * (d - 12), g);
+    if (R() < 0.35) add(new THREE.CylinderGeometry(3, 3, 6, 14), M({ color: '#6E8FB8' }), (R() - 0.5) * (w - 10), h + 4, (R() - 0.5) * (d - 12), g);
     g.position.set(x, 0, z + side * d / 2); group.add(g); return g;
   }
   const gapAt = (x, w) => cross.some(c => x + w / 2 > c - 22 && x - w / 2 < c + 22);
@@ -108,8 +109,8 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
     let x = xMin;
     while (x < xMax) {
       const w = [24, 36, 36, 48, 60][Math.floor(R() * 5)]; const cx = x + w / 2;
-      if (gapAt(cx, w)) { x += 6; continue; }
-      const far = Math.abs(cx) > 200; const floors = Math.round((far ? 14 : 5) + R() * (far ? 22 : 12));
+      if (gapAt(cx, w) || reserve.some(r => r.side === side && cx + w / 2 > r.x0 && cx - w / 2 < r.x1)) { x += 6; continue; }
+      const far = Math.abs(cx) > 200; const floors = lowrise ? 4 + Math.floor(R() * 6) : Math.round((far ? 14 : 5) + R() * (far ? 22 : 12));
       const kind = R() < 0.4 ? 'glass' : 'punch';
       building(cx, side * WALK_OUT, side, w, floors, pick(WALLS), kind, pick(GLASS));
       x += w + 2;
@@ -117,13 +118,13 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
   }
   // distant skyline (cheap tinted boxes, hazy in fog)
   for (const side of [-1, 1]) for (let i = 0; i < 70; i++) {
-    const w = 30 + R() * 50, h = 90 + R() * 260, d = 30 + R() * 40;
+    const w = 30 + R() * 50, h = lowrise ? 50 + R() * 90 : 90 + R() * 260, d = 30 + R() * 40;
     const m = add(new THREE.BoxGeometry(w, h, d), M({ color: pick(['#DDE8F5', '#CFDDEE', '#E9F0F8', '#BFD3EA']) }), xMin - 200 + R() * (xMax - xMin + 400), h / 2, side * (230 + R() * 420), group, false);
   }
 
   // ---- street furniture: trees, lamps, benches ----
-  const trunkM = M({ color: '#8A5A3A' }), leafMs = [M({ color: '#3FBF4F' }), M({ color: '#52CC5C' })];
-  const lampLit = M({ color: '#FFFFFF', emissive: '#FFF2B8', emissiveIntensity: lit > 0 ? 2.2 : 0.15 }), poleM = M({ color: '#5B6475' });
+  const trunkM = M({ color: '#6B5B5F' }), leafMs = [M({ color: '#3E9E7A' }), M({ color: '#4BAE86' })];
+  const lampLit = M({ color: '#FFFFFF', emissive: '#EAF4FF', emissiveIntensity: lit > 0 ? 2.2 : 0.15 }), poleM = M({ color: '#5B6475' });
   for (const s of [-1, 1]) for (let x = xMin; x < xMax; x += 24) {
     if (cross.some(c => Math.abs(x - c) < 24)) continue;
     const z = s * (ROAD_HALF + 3), tg = new THREE.Group(); tg.position.set(x, WALK_Y, z); group.add(tg);
@@ -140,9 +141,9 @@ export function buildCity({ scene, rng, STRIPES, lit = 0, seed = 7, xMin = -520,
 
   // ---- cars ----
   const cars = [];
-  const carCols = ['#FFC800', '#2F7BFF', '#FF4B3E', '#F4F6FA', '#2EC27E', '#FF8A3D', '#9B6BFF'];
+  const carCols = ['#2F6BD8', '#35B6C9', '#F2F5FA', '#8FA0B8', '#4B55C8', '#2A3A66', '#7C8EF0'];
   const bodyG = new RoundedBoxGeometry(12.6, 3.0, 5.6, 3, 0.9), cabG = new RoundedBoxGeometry(6.6, 2.5, 5.0, 3, 0.8), wheelG = new THREE.CylinderGeometry(1.05, 1.05, 0.8, 16);
-  const glassM = M({ color: '#7CC4F5' }), tireM = M({ color: '#262B36' }), lightM = M({ color: '#FFF6C4', emissive: '#FFF0A0', emissiveIntensity: lit > 0 ? 2 : 0.2 });
+  const glassM = M({ color: '#8FB4DE' }), tireM = M({ color: '#262B36' }), lightM = M({ color: '#EAF4FF', emissive: '#DCEBFF', emissiveIntensity: lit > 0 ? 2 : 0.2 });
   function car(col) {
     const g = new THREE.Group(); const bm = M({ color: col });
     add(bodyG, bm, 0, 2.2, 0, g); add(cabG, glassM, -0.6, 4.6, 0, g); add(new RoundedBoxGeometry(6.3, 0.5, 5.2, 2, 0.2), bm, -0.6, 6.0, 0, g);

@@ -9,15 +9,15 @@ export const ANIME = NAME === 'anime';
 // in film.html), the grade and the fill-light colour. Keep saturation moderate: bright, not glaring.
 export const PAL = new URLSearchParams(location.search).get('pal') || 'clear';
 const PALETTES = {
-  // clear: official-Roblox-art daylight. Neutral white sun, deep saturated blue sky with white puffy clouds, cool blue shadows,
-  // clean primary colours. Not warm, not pastel.
+  // clear: cool, calm daylight (user asked for cold colours only, not glaring). Neutral-white sun, steel/sky blue, white clouds,
+  // blue-grey shadows. No warm accents.
   clear: {
-    grade: { sat: 1.18, con: 1.08, vig: 0.08, gam: 0.95, tint: [1.0, 1.0, 1.015] }, exposure: 1.0, hemi: { intensity: 2.4, sky: 0.5, ground: '#E4E8F2' },
+    grade: { sat: 1.04, con: 1.05, vig: 0.08, gam: 1.0, tint: [0.99, 1.0, 1.03] }, exposure: 0.96, hemi: { intensity: 2.0, sky: 0.5, ground: '#DCE4F0' },
     tod: {
-      noon: { sky: { zenith: '#1F7FEA', horizon: '#9EDCFF', groundSky: '#6FC2F5', sunCol: '#FFFFFF', glowCol: '#F2FAFF', cloudLit: '#FFFFFF', cloudDark: '#A6C4EC', cover: 0.5 }, fog: ['#A9DDF8', 0.0004], sun: ['#FFFFFF', 3.4] },
-      morning: { sky: { zenith: '#2C86F0', horizon: '#B5E3FF', groundSky: '#7CC8F5', sunCol: '#FFFFFF', glowCol: '#FFF4DA', cloudLit: '#FFFFFF', cloudDark: '#B0C4EE', cover: 0.5 }, fog: ['#BDE6FA', 0.0004], sun: ['#FFFFFF', 3.3] },
-      dusk: { sky: { zenith: '#3560D8', horizon: '#FFA27E', groundSky: '#7A5AC0', sunCol: '#FFC898', glowCol: '#FF8C70', cloudLit: '#FFAE96', cloudDark: '#7A62C0', cover: 0.5, sunSize: 1.3 }, fog: ['#B8749E', 0.0004], sun: ['#FFC9A0', 2.4] },
-      wet: { sky: { zenith: '#4B86E0', horizon: '#C9E4FA', groundSky: '#86B2E4', sunCol: '#FFFFFF', glowCol: '#F4FAFF', cloudLit: '#FFFFFF', cloudDark: '#8FA6CC', cover: 0.62 }, fog: ['#BBD8F2', 0.0006], sun: ['#FFFFFF', 3.0] },
+      noon: { sky: { zenith: '#3F80D6', horizon: '#B9D8F2', groundSky: '#8FB8E0', sunCol: '#F4F8FF', glowCol: '#EAF2FF', cloudLit: '#FFFFFF', cloudDark: '#9DB4D8', cover: 0.5 }, fog: ['#BBD6EE', 0.0004], sun: ['#F4F8FF', 3.4] },
+      morning: { sky: { zenith: '#5590DC', horizon: '#C6DDF2', groundSky: '#9CBEE2', sunCol: '#F4F8FF', glowCol: '#E4EEFF', cloudLit: '#FFFFFF', cloudDark: '#A9BBDC', cover: 0.5 }, fog: ['#C9DEF2', 0.0004], sun: ['#F2F7FF', 3.3] },
+      dusk: { sky: { zenith: '#2C3E8F', horizon: '#8FA8DC', groundSky: '#5A6AB8', sunCol: '#C8D4FF', glowCol: '#A9B8F0', cloudLit: '#B5C3EE', cloudDark: '#5A6AB8', cover: 0.5, sunSize: 1.3 }, fog: ['#7C8CC4', 0.0004], sun: ['#C8D4FF', 2.4] },
+      wet: { sky: { zenith: '#5E86C8', horizon: '#C9D9EC', groundSky: '#8FA8CC', sunCol: '#F4F8FF', glowCol: '#EEF4FF', cloudLit: '#F6F8FC', cloudDark: '#8A9CC0', cover: 0.62 }, fog: ['#B9CBE2', 0.0006], sun: ['#F4F8FF', 3.0] },
     },
   },
   // soft: airy pastel sky, cool shadows, clean daylight

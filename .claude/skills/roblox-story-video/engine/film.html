@@ -12,6 +12,8 @@ canvas{display:block;width:100vw!important;height:100vh!important}
 import * as THREE from 'three';
 import * as Look from './look.js';
 import { buildCity } from './city.js';
+import { buildSchool } from './school.js';
+import { buildClassroom, ROOM } from './classroom.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -174,13 +176,27 @@ async function envCliff(tod, { lightsOn = 0 } = {}) {
   return { ...S, D, L, Hs, cliff, LAD, box, lh, onLadder, seabedY, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; } };
 }
 // ---------- environment: modern city (main street along X, hero side-walk at z ~ +22, buildings both sides) ----------
-async function envCity(tod, { lights = 0 } = {}) {
+async function envCity(tod, { lights = 0, school = 0 } = {}) {
   const S = skyAndSun(tod);
   const c = S.sun.shadow.camera; c.left = c.bottom = -150; c.right = c.top = 150; c.far = 1800; c.updateProjectionMatrix();
-  const C = buildCity({ scene, rng: W.rng, STRIPES, lit: Math.max(S.P.lit, lights), seed: 7 });
+  const lit = Math.max(S.P.lit, lights);
+  const SC = school ? buildSchool({ scene, rng: W.rng, lit, xc: 95 }) : null;
+  const C = buildCity({ scene, rng: W.rng, STRIPES, lit, seed: 7, reserve: SC ? [SC.reserve] : [] });
   S.sun.follow(V3(0, 0, 0));
-  return { ...S, ...C, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; C.anim(t); } };
+  return { ...S, ...C, school: SC, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; C.anim(t); } };
 }
+// ---------- environment: classroom 8A (windows on the left wall look out onto a low-rise city) ----------
+async function envClass(tod, { lights = 1 } = {}) {
+  const S = skyAndSun(tod);
+  const c = S.sun.shadow.camera; c.left = c.bottom = -40; c.right = c.top = 40; c.far = 600; c.updateProjectionMatrix();
+  const R = buildClassroom({ scene, rng: W.rng, lit: S.P.lit });
+  const out = new THREE.Group(); scene.add(out); out.position.set(-150, -26, 0); out.rotation.y = Math.PI / 2;
+  buildCity({ scene: out, rng: W.rng, STRIPES, lit: S.P.lit, seed: 9, xMin: -300, xMax: 300, lowrise: true });
+  S.sun.follow(V3(0, 4, 0));
+  return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + CAP_T0; } };
+}
+// sit an avatar on a chair: legs forward, body on the seat
+function sit(a, x, y, z, ry = Math.PI) { a.root.position.set(x, y + 0.0, z); a.root.rotation.y = ry; a.pose({ }); if (a.legs) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); }
 // ---------- environment: out on the seabed (cliff 700 away) ----------
 async function envSea(tod, { lightsOn = 0 } = {}) {
   const S = skyAndSun(tod);
@@ -395,11 +411,20 @@ SH.CITY3 = { env: ['city', 'noon'], fov: 44, async setup(E) { const kid = add(KI
   return (t) => { const z = lerp(-12, 12, t / 3); kid.root.position.set(0 + 18, 0.06, z); su.root.position.set(21.5, 0.06, z + 0.3); kid.root.rotation.y = su.root.rotation.y = 0; kid.pose({ walk: 1, phase: t * 9 }); su.pose({ walk: 1, phase: t * 9 + 1 }); p.forEach(a => idle(a, t));
     camAt(V3(-20, 5.5, 34), V3(20, 6, 0)); }; } };
 
+// ---------- school / classroom test shots ----------
+SH.SCH1 = { env: ['city', 'noon', { school: 1 }], fov: 46, async setup(E) { const R = W.rng(4); const p = folk(10, R, (i, R) => [70 + R() * 50, 24 + R() * 3, R() * 6.28]); p.forEach(a => a.root.position.y = E.walkY);
+  return (t) => { p.forEach(a => idle(a, t)); camAt(V3(lerp(45, 70, t / 4), 12, 12), V3(95, 12, -60)); }; } };
+SH.SCH2 = { env: ['city', 'noon', { school: 1 }], fov: 52, async setup(E) { const kid = add(KID(), 92, E.walkY, 20, Math.PI, 'happy'); const su = add(SU(), 97, E.walkY, 20.2, Math.PI + 0.3, 'happy');
+  return (t) => { idle(kid, t); idle(su, t); camAt(V3(95, 3.5, -12 - t), V3(95, 8, -48)); }; } };
+SH.CLS1 = { env: ['class', 'morning'], fov: 52, async setup(E) { return (t) => { camAt(V3(lerp(17, 15, t / 4), 9, 15.5), V3(-2, 5, -8)); }; } };
+SH.CLS2 = { env: ['class', 'morning'], fov: 40, async setup(E) { const s = E.seat(0, 3); const kid = add(KID(), s.x, s.y, s.z, Math.PI, 'neutral'); sit(kid, s.x, s.y, s.z); const s2 = E.seat(1, 3); const su = add(SU(), s2.x, s2.y, s2.z, Math.PI, 'happy'); sit(su, s2.x, s2.y, s2.z);
+  return (t) => { camAt(V3(lerp(-4, -6, t / 3), 7.5, 2), V3(-12, 5.5, 14)); }; } };
+
 // ---------- build ----------
 const def = SH[shot];
 const envName = def.env[0];
 const tod = Q.get('tod') || def.env[1];
-const E = envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
+const E = envName === 'class' ? await envClass(tod, def.env[2] || {}) : envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
 camera.fov = def.fov || 45; camera.updateProjectionMatrix();
 const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);

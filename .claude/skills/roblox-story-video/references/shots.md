@@ -85,3 +85,13 @@ Môi trường `city` (file `engine/city.js`): phố chính chạy dọc trục 
 | CITY1 | 3–5 | city·noon | - | Drone bay thấp dọc phố chính, hai bên tòa nhà, xe chạy |
 | CITY2 | 2.5–4 | city·noon | hero+friend | Hai bạn trên vỉa hè, tòa nhà kính phía sau, máy thấp |
 | CITY3 | 2.5–3.5 | city·noon | hero+friend+8 người | Hai bạn đi qua vạch qua đường, góc nhìn dọc phố |
+
+## Trường & lớp học (tông lạnh)
+| Shot | Env | Mô tả |
+|---|---|---|
+| SCH1 | `city` + `{school:1}` | Mặt tiền THCS Cầu Vồng nhìn từ vỉa hè, trượt dọc phố |
+| SCH2 | `city` + `{school:1}` | Hai bạn đi tới cổng cầu vồng (lạnh) |
+| CLS1 | `class` | Toàn cảnh lớp 8A từ góc cuối lớp, bảng "Lớp 8A" |
+| CLS2 | `class` | Tín và bạn ngồi bàn cuối, helper `sit()` |
+
+`envClass` dựng phòng 44×34, cửa sổ bên trái nhìn ra thành phố thấp tầng; `E.seat(i,j)` trả vị trí ghế, `E.ceil.visible=false` để bỏ trần khi quay góc cao.
