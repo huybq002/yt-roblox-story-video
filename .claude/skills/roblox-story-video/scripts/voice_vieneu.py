@@ -20,7 +20,7 @@ MAP = {'chuckles': '[cười]', 'laughs': '[cười]', 'laughing': '[cười]', 
 def parse(path):
     out = []
     for raw in open(path, encoding='utf-8').read().strip().split('\n'):
-        if not raw.strip(): continue
+        if not raw.strip() or raw.lstrip().startswith('#'): continue   # blank lines and # comments (act/scene markers) are skipped
         m = re.match(r'^\s*([^:\[\]]{1,24}):\s*(.*)$', raw); spk, txt = (m.group(1).strip(), m.group(2)) if m else ('Dẫn', raw.strip())
         expr = None; m2 = re.match(r'^\[([a-z_]+)\]\s*', txt)
         if m2 and m2.group(1) in EXPR: expr = m2.group(1); txt = txt[m2.end():]

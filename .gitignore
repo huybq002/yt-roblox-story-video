@@ -1,3 +1,6 @@
 node_modules/
 out/
 .DS_Store
+projects/**/voices/
+projects/**/voice_*.wav
+projects/**/voice_raw.f32

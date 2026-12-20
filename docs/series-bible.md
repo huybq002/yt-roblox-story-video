@@ -1,6 +1,6 @@
 # Series bible: "Tín Mật Lớp 8A"
 
-Trạng thái: bản ý tưởng đã chốt hướng (nhiều giọng, series nối tiếp kiểu anime, màu rực kiểu hoạt hình Nhật). Chưa có mã nào được sửa. Chi tiết engine cần kiểm tra khi bắt tay làm, vì bản này được viết từ SKILL.md và danh mục cảnh, chưa đọc `engine/*.js|html`.
+Trạng thái: bản ý tưởng đã chốt hướng; môi trường, hiệu ứng manga, biểu cảm, đa giọng VieNeu (giọng miền Bắc) đã làm trong engine. Kịch bản tập 1: `docs/ep01-hop-qua-mat-tich.md`.
 
 ## 1. Logline
 Tín ngồi bàn cuối lớp 8A, điểm trung bình, hay ngủ gật, bị cả lớp coi là "nền của bức tranh". Ít ai biết cậu là **Cú Đêm**, người quản lý "Bảng Tin Cú Đêm" ẩn danh của trường. Mọi chuyện lạ trong trường đều chảy về tay cậu. Cậu phải giải từng vụ mà không để lộ thân phận, trong khi một kẻ tên **Con Cáo** đang âm thầm gài các vụ để dẫn tới một mục tiêu lớn hơn: **trường THCS Cầu Vồng sắp bị sáp nhập và phá bỏ**.
