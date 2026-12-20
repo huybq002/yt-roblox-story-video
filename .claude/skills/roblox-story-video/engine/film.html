@@ -75,7 +75,15 @@ function composerFor({ dof, ao = true, bloom = [0.45, 0.6, 0.85], grade = {} }) 
 const shake = (t, amt) => new THREE.Vector3(Math.sin(t * 37.1) + Math.sin(t * 23.3) * 0.6, Math.sin(t * 31.7 + 1) + Math.sin(t * 19.9) * 0.5, Math.sin(t * 29.3 + 2) * 0.5).multiplyScalar(amt);
 function autoWords(text, t0, t1) { const ws = text.split(' '); const tot = ws.reduce((s, w) => s + w.length + 2, 0); let acc = 0; const out = []; for (const w of ws) { out.push([t0 + (t1 - t0 - 0.25) * acc / tot, w]); acc += w.length + 2; } out.push([t1, '']); return out; }
 let CAP_T0 = 0;
-function setCaption(t) { t += CAP_T0; let w = ''; for (const [s, txt] of words) if (t >= s) w = txt; cap.textContent = w; }
+let SPK = null; // film_speakers.json (multi-voice): who talks when + caption colours
+function speakerAt(t) { if (!SPK) return null; t += CAP_T0; return SPK.lines.find(l => t >= l.s && t <= l.e) || null; }
+window.speakerAt = speakerAt;
+// speak({ 'Tín': kid, 'Mai': su }, t): the current speaker's avatar gets the line's expression and a small head nod; others settle to neutral-ish idle.
+const _lastExpr = new Map();
+function speak(map, t) { const cur = speakerAt(t); for (const [n, a] of Object.entries(map)) { const on = cur && cur.spk === n; const ex = on ? (cur.expr || 'neutral') : (a.baseFace || 'neutral'); if (_lastExpr.get(a) !== ex) { a.setFace(ex); _lastExpr.set(a, ex); }
+  if (on) a.pose({ headX: 0.06 * Math.sin((t + CAP_T0) * 9), headY: 0.05 * Math.sin((t + CAP_T0) * 3.1) }); } }
+window.speak = speak;
+function setCaption(t) { t += CAP_T0; let w = '', sp = null; for (const [s, txt, who] of words) if (t >= s) { w = txt; sp = who; } cap.textContent = w; cap.style.color = (SPK && sp && SPK.colors[sp]) || '#fff'; }
 function sprite() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,240,200,0.8)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 function conchGeometry() {
   const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector2(Math.sin(t * Math.PI) * (0.08 + 0.32 * Math.pow(1 - t, 0.7)) + 0.01, t * 0.9 - 0.45)); }
@@ -440,6 +448,7 @@ camera.fov = def.fov || 45; camera.updateProjectionMatrix();
 const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);
 words = await (await fetch('film_words.json')).json();
+try { const r = await fetch('film_speakers.json'); if (r.ok) SPK = await r.json(); } catch (e) {}
 update = (t) => { E.anim(t); step(t); setCaption(t); comp.render(); Fx.render(def.fx, t); };
 window.scene = scene; window.THREE = THREE;
 window.renderAt = (t, extra = {}) => { update(t, extra); };

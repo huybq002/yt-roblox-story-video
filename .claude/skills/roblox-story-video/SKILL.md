@@ -42,7 +42,16 @@ Mọi khâu đã đóng gói thành script. Claude chỉ viết **4 file văn b�
    - Chạy `python $S/scripts/mix.py $P`.
 9. `bash $S/scripts/render.sh $P [tên]` (nền, khoảng 10–15 phút cho 3 phút phim): ra `$P/<tên>.mp4`. Gửi bằng SendUserFile.
 
-## Giọng đọc trên ancavn.com
+## Đa giọng với VieNeu-TTS (series "Tín Mật 8A")
+Chạy **cục bộ, offline**, không cần Chrome/ancavn, mỗi dòng thoại một lần gọi nên biết chính xác thời lượng (không cần Whisper).
+- **Cài:** `pip install vieneu "tokenizers<0.23"` (tokenizers 1.0 làm hỏng VieNeu 3.8.8). `setup.sh` đã có. Lần đầu tải model từ HuggingFace (cần cho phép host `huggingface.co`).
+- **Kịch bản:** mỗi dòng `Người nói: [biểu_cảm] lời thoại`, ví dụ `Tín: [smirk] Mình biết ai lấy rồi. [cười]`. Biểu cảm là tên trong `setFace` (smirk, suspicious…), ghi vào `film_speakers.json`. Cue cảm xúc của VieNeu: `[cười] [thở dài] [hắng giọng]` (thử nghiệm). Tag ElevenLabs cũ được đổi hoặc bỏ. Dòng không có người nói = `Dẫn`.
+- **Giọng:** `voices.json` (mẫu ở `examples/tin_mat_8a/`): mỗi nhân vật có `voice` (tên giọng có sẵn, xem `python scripts/voice_vieneu.py <P> --list`), `pitch` (nửa cung), `gain`, `color` (màu phụ đề của người đó), hoặc nhân bản giọng bằng `ref` + `ref_text` (clip 3–5 s).
+- **Chạy:** `python $S/scripts/voice_vieneu.py $P` → `voice_final.wav` (−16 LUFS), `words.json` (có `spk`), `film_speakers.json`; sau đó `timeline.py` tự nhận chế độ prebuilt (lead, pause, khoảng nghỉ đã nằm trong audio; `shots.json` voice vẫn dùng `tail`, `pauses`, `gap`, `lead`). Dòng đã tạo được cache nên sửa vài dòng chỉ tạo lại vài dòng.
+- **Trong cảnh:** phụ đề đổi màu theo người nói. `speak({'Tín': kid, 'Mai': su}, t)` đặt biểu cảm theo dòng đang nói và gật đầu nhẹ; `speakerAt(t)` trả `{spk, expr, s, e}`.
+- **Giới hạn:** thời gian từng chữ chia theo số ký tự trong mỗi dòng (không phải nhận dạng), lệch tối đa vài chục ms với câu ngắn.
+
+## Giọng đọc trên ancavn.com (kiểu một giọng, video cũ)
 - **Thông số đã chốt** (khớp video mẫu: cậu bé ~200 Hz, nói nhanh, biểu cảm mạnh):
   - **Nhà cung cấp và giọng:** ElevenLabs → giọng **"Kai – Playful & Expressive"** (nam trẻ, giọng Bắc).
   - **Model và ngôn ngữ:** Eleven v3, Vietnamese.

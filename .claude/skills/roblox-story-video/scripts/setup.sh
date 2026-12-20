@@ -7,6 +7,7 @@ if [ ! -x "$PY" ]; then mkdir -p "$CACHE"
   for v in "$HOME/.cache/hieuai-course-motion/venv"; do [ -x "$v/bin/python" ] && "$v/bin/python" -c "import mlx_whisper" 2>/dev/null && ln -s "$v" "$CACHE/venv" && break; done
   [ -x "$PY" ] || python3 -m venv "$CACHE/venv"
   "$CACHE/venv/bin/python" -c "import mlx_whisper, numpy, imageio_ffmpeg" 2>/dev/null || "$CACHE/venv/bin/pip" -q install mlx-whisper numpy imageio-ffmpeg; fi
+  "$CACHE/venv/bin/python" -c "import vieneu" 2>/dev/null || "$CACHE/venv/bin/pip" -q install vieneu "tokenizers<0.23"   # multi-voice TTS (voice_vieneu.py), local/offline
 . "$(dirname "$0")/env.sh"; mkdir -p "$SFX"
 tail -n +2 "$SKILL/references/sfx_library.tsv" | while IFS=$'\t' read -r key url _; do
   [ -s "$SFX/$key.mp3" ] || curl -sS -A "Mozilla/5.0" -e "https://pixabay.com/" -o "$SFX/$key.mp3" "$url"; done

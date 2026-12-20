@@ -3,15 +3,19 @@ usage: python timeline.py <project>
 shots.json: {"voice": {"pitch": 2, "lead": 1.0, "tail": 7.0, "pauses": [[line, sec], ...]},
              "shots": [[ID, line, word?, {"tod":..,"sub":..}?], ...]}   first shot starts at 0."""
 import sys, json, os, subprocess
-import imageio_ffmpeg
-P = sys.argv[1]; FF = imageio_ffmpeg.get_ffmpeg_exe()
+import shutil
+P = sys.argv[1]
+try:
+    import imageio_ffmpeg; FF = imageio_ffmpeg.get_ffmpeg_exe()
+except ImportError: FF = shutil.which('ffmpeg')
 CAT = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'engine', 'shots_catalog.json')))
 cfg = json.load(open(os.path.join(P, 'shots.json'))); V = cfg['voice']
 W = json.load(open(os.path.join(P, 'words.json'))); words = W['words']
 lend = {}; lstart = {}
 for w in words: lend[w['line']] = w['e']; lstart.setdefault(w['line'], w['s'])
-INS = sorted((lend[l], d) for l, d in V.get('pauses', []))
-lead = V.get('lead', 1.0)
+PRE = W.get('prebuilt', False)  # voice_vieneu.py already baked lead/pauses into the times and wrote voice_final.wav
+INS = [] if PRE else sorted((lend[l], d) for l, d in V.get('pauses', []))
+lead = 0.0 if PRE else V.get('lead', 1.0)
 out = lambda v: lead + v + sum(d for at, d in INS if v > at - 1e-6)
 END = round(out(W['duration']) + V.get('tail', 6.0), 3)
 T = []
@@ -31,11 +35,12 @@ for i, s in enumerate(T):
 json.dump(T, open(os.path.join(P, 'film_timeline.json'), 'w'), indent=0)
 cap = []
 for i, w in enumerate(words):
-    s = out(w['s']); cap.append([round(s, 3), w['w'].replace('"', '').strip()])
+    s = out(w['s']); cap.append([round(s, 3), w['w'].replace('"', '').strip()] + ([w['spk']] if 'spk' in w else []))
     nxt = out(words[i + 1]['s']) if i + 1 < len(words) else s + 1.5
     if nxt - out(w['e']) > 0.5: cap.append([round(out(w['e']) + 0.25, 3), ''])
 json.dump(cap, open(os.path.join(P, 'film_words.json'), 'w'), ensure_ascii=False)
 json.dump({'end': END, 'starts': {s['key']: s['start'] for s in T}, 'lines': {str(l): round(out(t), 3) for l, t in lstart.items()}}, open(os.path.join(P, 'timing.json'), 'w'))
+if PRE: print(f'END {END}s  shots {len(T)}  (prebuilt multi-voice)'); sys.exit(0)
 # voice: pitch shift (kid timbre), dramatic pauses, lead-in, loudness -16 LUFS
 f = 2 ** (V.get('pitch', 2) / 12); cuts = [0] + [a for a, _ in INS] + [None]
 fc = f"[0:a]asetrate={44100*f:.0f},aresample=44100,atempo={1/f:.6f},highpass=f=70,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,asplit={len(cuts)-1}" + ''.join(f'[s{i}]' for i in range(len(cuts) - 1)) + ';'
