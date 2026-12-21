@@ -245,7 +245,7 @@ export function makeAvatar(style = {}) {
   const arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(side * 0.98, 3.8, 0); body.add(arm);
-    const sleeveCol = s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
+    const sleeveCol = s.uniform ? mat(new THREE.Color(s.shirt).multiplyScalar(0.9).getStyle(), { roughness: 0.75 }) : s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
     // upper arm (shoulder pivot) + forearm (elbow pivot at y = -0.92) so the elbow can bend
     const ew = s.coat ? 0.8 : s.uniform ? 0.6 : 0.56;
     part(new THREE.SphereGeometry(ew * 0.56, 14, 10), sleeveCol, 0, 0.02, 0, arm);   // shoulder ball hides the seam to the torso
@@ -298,7 +298,7 @@ export function makeAvatar(style = {}) {
       const sw = Math.sin(phase) * walk;
       legs[0].rotation.x = sw * 0.75; legs[1].rotation.x = -sw * 0.75;
       arms[0].rotation.x = -sw * 0.75 + armL; arms[1].rotation.x = sw * 0.75 + armR;
-      arms[0].rotation.z = armLz; arms[1].rotation.z = armRz;
+      arms[0].rotation.z = armLz + 0.09; arms[1].rotation.z = armRz - 0.09;
       // elbow: natural slight bend, more when the arm is raised forward (negative x), swings with the walk
       const eb = (x, w) => -(0.14 + 0.62 * Math.max(0, Math.min(1, -x / 1.7))) - 0.25 * Math.max(0, w);
       arms[0].userData.fore.rotation.x = elbowL ?? eb(arms[0].rotation.x, -sw); arms[1].userData.fore.rotation.x = elbowR ?? eb(arms[1].rotation.x, sw);
