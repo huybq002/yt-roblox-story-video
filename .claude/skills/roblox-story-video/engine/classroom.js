@@ -1,5 +1,4 @@
-// Classroom 8A (cool palette). Room x in [-22, 22], z in [-17, 17], height 14. Board on the front wall (z = -17), windows on the left wall (x = -22),
-// door on the back wall. Desks face -z. buildClassroom({ scene, rng, lit }) -> { group, ceil, seat(i, j), xs, zs, ... }
+// Classroom 8A at real-world scale (see the scale note below). buildClassroom({ scene, rng, lit }) -> { group, ceil, seat(i, j), xs, zs, deskGroups, seatDz, ... }
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -7,94 +6,111 @@ function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
-export const ROOM = { W: 44, D: 34, H: 14 };
+// REAL-WORLD SCALE: 1 unit = 0.287 m (an R6 avatar is ~5.4 units = 1.55 m, a 13-year-old). Sizes follow EN 1729 size-mark 5 (age 11-14):
+// seat 0.43 m = 1.5 u, desk 0.71-0.8 m = ~2.9 u; room 8.6 x 6.3 m (~54 m2, Vietnamese standard 40-50+ m2), ceiling 3.3 m = 11.5 u, door 0.9 x 2.1 m, window 1.5 m tall, sill 0.9 m.
+// Seated avatars have root y = 0 (hips at 2.0 u sit on the 1.5 u seat). Colours = real materials: cream wall, pale-blue wainscot, beige tile, beech-wood desks, steel frames, green chalkboard, brown wood door.
+export const ROOM = { W: 30, D: 22, H: 11.5 };
+export const SEAT_DZ = 2.0;   // chair centre is this far behind the desk centre (+z)
 
 function boardTex() {
-  return canvasTex(1024, 384, (g, w, h) => {
-    g.fillStyle = '#2E7F78'; g.fillRect(0, 0, w, h);
-    const grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, 'rgba(255,255,255,0.10)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,0.92)'; g.font = "800 64px 'Be Vietnam Pro', system-ui, sans-serif"; g.textBaseline = 'top';
-    g.fillText('Lớp 8A', 56, 36); g.font = "700 44px 'Be Vietnam Pro', system-ui, sans-serif"; g.fillStyle = 'rgba(235,245,255,0.85)';
-    g.fillText('Tiết 1: Toán', 56, 120); g.fillText('x² + 2x + 1 = (x + 1)²', 56, 190); g.fillText('Bài tập: trang 42', 56, 260);
-    g.strokeStyle = 'rgba(235,245,255,0.7)'; g.lineWidth = 6; g.beginPath(); g.arc(800, 190, 90, 0, 7); g.stroke(); g.beginPath(); g.moveTo(800, 100); g.lineTo(800, 280); g.moveTo(710, 190); g.lineTo(890, 190); g.stroke();
+  return canvasTex(1024, 340, (g, w, h) => {
+    g.fillStyle = '#2E5B49'; g.fillRect(0, 0, w, h);
+    const grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, 'rgba(255,255,255,0.07)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(240,240,232,0.06)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 120, 14, Math.random() * 3, 0, 7); g.fill(); }  // eraser smudges
+    g.fillStyle = 'rgba(247,247,240,0.93)'; g.font = "700 60px 'Be Vietnam Pro', system-ui, sans-serif"; g.textBaseline = 'top';
+    g.fillText('Lớp 8A', 50, 26); g.font = "600 42px 'Be Vietnam Pro', system-ui, sans-serif"; g.fillStyle = 'rgba(240,240,232,0.88)';
+    g.fillText('Tiết 1: Toán', 50, 108); g.fillText('x² + 2x + 1 = (x + 1)²', 50, 170); g.fillText('Bài tập: trang 42', 50, 232);
+    g.strokeStyle = 'rgba(240,240,232,0.75)'; g.lineWidth = 5; g.beginPath(); g.arc(800, 170, 80, 0, 7); g.stroke(); g.beginPath(); g.moveTo(800, 90); g.lineTo(800, 250); g.moveTo(720, 170); g.lineTo(880, 170); g.stroke();
   });
 }
 function clockTex() {
   return canvasTex(256, 256, (g, w) => {
-    g.fillStyle = '#F4F8FF'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#2A3A66'; g.lineWidth = 14; g.stroke();
-    g.fillStyle = '#2A3A66'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.fillRect(128 + Math.sin(a) * 100 - 4, 128 - Math.cos(a) * 100 - 8, 8, 16); }
-    g.strokeStyle = '#2A3A66'; g.lineCap = 'round'; g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 40, 128 + 30); g.stroke(); g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 8, 128 - 84); g.stroke();
+    g.fillStyle = '#F6F4EC'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#3A3F45'; g.lineWidth = 16; g.stroke();
+    g.fillStyle = '#2A2E33'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.fillRect(128 + Math.sin(a) * 100 - 4, 128 - Math.cos(a) * 100 - 8, 8, 16); }
+    g.strokeStyle = '#2A2E33'; g.lineCap = 'round'; g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 40, 128 + 30); g.stroke(); g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 8, 128 - 84); g.stroke();
   });
 }
 function corkTex() {
   return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#C9D6E8'; g.fillRect(0, 0, w, h);
-    const cols = ['#7C8EF0', '#35B6C9', '#F4F8FF', '#4B55C8', '#9CC0E8', '#7ADBB5'];
-    for (let i = 0; i < 14; i++) { g.fillStyle = cols[i % cols.length]; const x = 20 + (i % 7) * 70, y = 24 + Math.floor(i / 7) * 110; g.save(); g.translate(x + 30, y + 40); g.rotate(Math.sin(i * 7) * 0.12); g.fillRect(-30, -40, 60, 80); g.fillStyle = 'rgba(42,58,102,0.5)'; for (let k = 0; k < 4; k++) g.fillRect(-22, -28 + k * 14, 44, 4); g.restore(); }
+    g.fillStyle = '#B88B5B'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(120,80,40,.25)' : 'rgba(230,190,140,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+    const cols = ['#F4F1E6', '#F2D96B', '#9CC4E4', '#F4F1E6', '#E8A6A0', '#A9D6B0'];
+    for (let i = 0; i < 12; i++) { g.fillStyle = cols[i % cols.length]; const x = 24 + (i % 6) * 80, y = 24 + Math.floor(i / 6) * 112; g.save(); g.translate(x + 30, y + 40); g.rotate(Math.sin(i * 7) * 0.12); g.fillRect(-30, -40, 60, 80); g.fillStyle = 'rgba(40,40,50,0.45)'; for (let k = 0; k < 5; k++) g.fillRect(-22, -30 + k * 14, 44, 3); g.fillStyle = '#C0392B'; g.beginPath(); g.arc(0, -36, 4, 0, 7); g.fill(); g.restore(); }
   });
 }
 function floorTex() {
-  const t = canvasTex(128, 128, (g, w) => { g.fillStyle = '#DCE6F2'; g.fillRect(0, 0, w, w); g.fillStyle = '#CDDAEA'; g.fillRect(0, 0, w / 2, w / 2); g.fillRect(w / 2, w / 2, w / 2, w / 2); g.strokeStyle = '#B9C9DE'; g.lineWidth = 3; g.strokeRect(0, 0, w, w); });
-  t.repeat.set(ROOM.W / 4, ROOM.D / 4); return t;
+  // 60 x 60 cm ceramic tiles (2.1 u), beige-grey with grout lines
+  const t = canvasTex(256, 256, (g, w) => { g.fillStyle = '#D6CFC1'; g.fillRect(0, 0, w, w); for (let i = 0; i < 700; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(110,100,85,.10)'; g.fillRect(Math.random() * w, Math.random() * w, 5, 5); } g.strokeStyle = '#A9A194'; g.lineWidth = 5; g.strokeRect(0, 0, w, w); });
+  t.repeat.set(ROOM.W / 2.1, ROOM.D / 2.1); return t;
 }
 
 export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
-  const R = rng(seed); const M = (o) => new THREE.MeshStandardMaterial(o);
+  const R = rng(seed); const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
   const { W, D, H } = ROOM; const group = new THREE.Group(); scene.add(group);
   const add = (geo, mat, x, y, z, parent = group, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
-  const WALL = '#F3F6FA', BAND = '#8FB4DE', TRIM = '#2F5FB8';
+  const WALL = '#EDE9DC', BAND = '#8FB0BC', STEEL = '#3C4248', WOOD = '#C99B63', WOOD_D = '#9B7448', DOORC = '#7A5230';
+  const wallM = M({ color: WALL }), bandM = M({ color: BAND });
+  const WB = 4.2;   // wainscot height 1.2 m
 
   // floor, walls
-  add(new THREE.BoxGeometry(W + 2, 1, D + 2), M({ map: floorTex() }), 0, -0.5, 0);
-  const wallM = M({ color: WALL }), bandM = M({ color: BAND });
+  add(new THREE.BoxGeometry(W + 2, 1, D + 2), M({ map: floorTex(), roughness: 0.4 }), 0, -0.5, 0);
   add(new THREE.BoxGeometry(W + 2, H, 1), wallM, 0, H / 2, -D / 2 - 0.5);                                   // front (board)
   add(new THREE.BoxGeometry(W + 2, H, 1), wallM, 0, H / 2, D / 2 + 0.5);                                    // back (door)
-  add(new THREE.BoxGeometry(1, H, D + 2), wallM, W / 2 + 0.5, H / 2, 0);                                    // right (lockers)
-  for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.06, W, 0.14], [0, D / 2 - 0.06, W, 0.14], [W / 2 - 0.06, 0, 0.14, D]]) add(new THREE.BoxGeometry(bw, 4.2, bd), bandM, bx, 2.1, bz, group, false);
-  // left wall with four window openings
-  const openZ = [-10.5, -3.5, 3.5, 10.5], ow = 5.6, sill = 4.4, top = 10.6;
+  add(new THREE.BoxGeometry(1, H, D + 2), wallM, W / 2 + 0.5, H / 2, 0);                                    // right
+  for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.06, W, 0.14], [0, D / 2 - 0.06, W, 0.14], [W / 2 - 0.06, 0, 0.14, D]]) add(new THREE.BoxGeometry(bw, WB, bd), bandM, bx, WB / 2, bz, group, false);
+  for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.03, W, 0.2], [0, D / 2 - 0.03, W, 0.2], [W / 2 - 0.03, 0, 0.2, D]]) add(new THREE.BoxGeometry(bw, 0.35, bd), M({ color: '#6E8D99' }), bx, WB, bz, group, false);   // wainscot cap
+  add(new THREE.BoxGeometry(W, 0.5, 0.25), M({ color: '#F5F3EC' }), 0, 0.25, -D / 2 + 0.12, group, false);  // skirting
+  // left wall with four window openings (1.5 m wide x 1.5 m tall, sill 0.9 m)
+  const ow = 5.2, sill = 3.1, top = 8.4, openZ = [-7.6, -2.6, 2.4, 7.4];
   add(new THREE.BoxGeometry(1, sill, D + 2), bandM, -W / 2 - 0.5, sill / 2, 0); add(new THREE.BoxGeometry(1, H - top, D + 2), wallM, -W / 2 - 0.5, top + (H - top) / 2, 0);
   const edges = [-D / 2 - 1, ...openZ.flatMap(z => [z - ow / 2, z + ow / 2]), D / 2 + 1];
   for (let i = 0; i < edges.length; i += 2) { const a = edges[i], b = edges[i + 1]; add(new THREE.BoxGeometry(1, top - sill, b - a), wallM, -W / 2 - 0.5, (sill + top) / 2, (a + b) / 2); }
-  const frameM = M({ color: '#FFFFFF' }), glassM = M({ color: '#BFD8F4', transparent: true, opacity: 0.22, depthWrite: false });
-  for (const z of openZ) { add(new THREE.BoxGeometry(0.4, top - sill, 0.35), frameM, -W / 2 + 0.2, (sill + top) / 2, z, group, false); add(new THREE.BoxGeometry(0.4, 0.35, ow), frameM, -W / 2 + 0.2, (sill + top) / 2, z, group, false);
+  const frameM = M({ color: '#D9DDE0', metalness: 0.4, roughness: 0.5 }), glassM = M({ color: '#BFD8EA', transparent: true, opacity: 0.2, depthWrite: false });
+  for (const z of openZ) { for (const dz of [-ow / 2, 0, ow / 2]) add(new THREE.BoxGeometry(0.4, top - sill, 0.22), frameM, -W / 2 + 0.2, (sill + top) / 2, z + dz, group, false);
+    for (const y of [sill, top, (sill + top) / 2 + 1.3]) add(new THREE.BoxGeometry(0.4, 0.22, ow), frameM, -W / 2 + 0.2, y, z, group, false);
     add(new THREE.PlaneGeometry(ow, top - sill), glassM, -W / 2 + 0.1, (sill + top) / 2, z, group, false).rotation.y = Math.PI / 2;
-    add(new THREE.BoxGeometry(0.6, 0.35, ow + 0.8), M({ color: '#DDE6F2' }), -W / 2 + 0.5, sill, z, group, false);   // sill
-    for (const dz of [-1, 1]) add(new THREE.BoxGeometry(0.4, 7.4, 1.8), M({ color: '#5B7FD0' }), -W / 2 + 0.6, 7.4, z + dz * (ow / 2 + 0.7), group, false); }   // curtains
+    add(new THREE.BoxGeometry(0.7, 0.3, ow + 0.6), M({ color: '#E4DED0' }), -W / 2 + 0.4, sill - 0.15, z, group, false); }   // sill
   // ceiling with light panels (toggle: E.ceil.visible)
   const ceil = new THREE.Group(); group.add(ceil);
-  add(new THREE.BoxGeometry(W + 2, 0.8, D + 2), M({ color: '#F6F8FC' }), 0, H + 0.4, 0, ceil, false);
-  for (const x of [-12, 0, 12]) for (const z of [-8, 8]) add(new THREE.BoxGeometry(9, 0.25, 2.2), M({ color: '#FFFFFF', emissive: '#EAF4FF', emissiveIntensity: 1.2 }), x, H - 0.05, z, ceil, false);
+  add(new THREE.BoxGeometry(W + 2, 0.8, D + 2), M({ color: '#F3F1EA' }), 0, H + 0.4, 0, ceil, false);
+  for (const x of [-8, 0, 8]) for (const z of [-5, 4]) add(new THREE.BoxGeometry(4.6, 0.2, 0.9), M({ color: '#FFFFFF', emissive: '#F4F8FF', emissiveIntensity: 1.2 }), x, H - 0.05, z, ceil, false);
 
-  // board, clock, bulletin board, door
-  add(new THREE.BoxGeometry(23, 8, 0.7), M({ color: '#DDE6F2' }), 0, 7.6, -D / 2 + 0.35, group, false);
-  add(new THREE.PlaneGeometry(21.6, 6.8), M({ map: boardTex() }), 0, 7.6, -D / 2 + 0.72, group, false);
-  add(new THREE.BoxGeometry(21, 0.5, 0.9), M({ color: '#B9C4D6' }), 0, 3.9, -D / 2 + 0.6, group, false);
-  add(new THREE.CircleGeometry(1.6, 32), M({ map: clockTex() }), 14.5, 11.6, -D / 2 + 0.2, group, false);
-  add(new THREE.PlaneGeometry(10, 5), M({ map: corkTex() }), W / 2 - 0.12, 8.6, -6, group, false).rotation.y = -Math.PI / 2;
-  const door = add(new THREE.BoxGeometry(5.2, 9.2, 0.4), M({ color: '#4B6FC8' }), 15, 4.6, D / 2 - 0.2, group, false); add(new THREE.BoxGeometry(2.4, 2.6, 0.5), M({ color: '#BFD8F4' }), 15, 6.8, D / 2 - 0.25, group, false);
-  // lockers on the right wall, shelf on the back wall
-  const lockCols = ['#4B6FC8', '#35A0C9', '#5F8FD4', '#3E9E9A'];
-  for (let i = 0; i < 8; i++) { const z = 3 + i * 1.9 - 0; if (z > D / 2 - 3) break; add(new THREE.BoxGeometry(2.2, 9, 1.8), M({ color: lockCols[i % 4] }), W / 2 - 1.2, 4.5, z - 3 + 0.0 + 3, group); add(new THREE.BoxGeometry(0.1, 0.9, 1.2), M({ color: '#F4F8FF' }), W / 2 - 2.3, 6.8, z, group, false); }
-  add(new THREE.BoxGeometry(14, 0.4, 2.4), M({ color: '#DDE6F2' }), -12, 6.2, D / 2 - 1.4); for (let i = 0; i < 12; i++) add(new THREE.BoxGeometry(0.7, 1.4 + R() * 0.6, 1.6), M({ color: ['#4B6FC8', '#35A0C9', '#7C8EF0', '#F4F8FF', '#3E9E9A'][i % 5] }), -18 + i * 1.15, 7.2, D / 2 - 1.4, group, false);
+  // chalkboard 3.6 x 1.2 m, bottom edge at 0.9 m; clock; cork board; door
+  add(new THREE.BoxGeometry(13.2, 4.8, 0.4), M({ color: WOOD_D }), 0, 5.6, -D / 2 + 0.2, group, false);
+  add(new THREE.PlaneGeometry(12.5, 4.1), M({ map: boardTex(), roughness: 0.95 }), 0, 5.6, -D / 2 + 0.42, group, false);
+  add(new THREE.BoxGeometry(12.5, 0.3, 0.7), M({ color: WOOD_D }), 0, 3.2, -D / 2 + 0.45, group, false);   // chalk tray
+  add(new THREE.CircleGeometry(0.9, 32), M({ map: clockTex() }), 8.2, 9.2, -D / 2 + 0.15, group, false);
+  add(new THREE.PlaneGeometry(6, 3.4), M({ map: corkTex() }), W / 2 - 0.12, 6.4, -2.5, group, false).rotation.y = -Math.PI / 2;
+  add(new THREE.BoxGeometry(0.2, 3.6, 6.2), M({ color: WOOD_D }), W / 2 - 0.1, 6.4, -2.5, group, false);
+  const dz0 = D / 2 - 0.2, dx0 = 10.5;    // door 0.9 x 2.1 m
+  add(new THREE.BoxGeometry(3.7, 7.6, 0.3), M({ color: '#5F4126' }), dx0, 3.8, dz0 + 0.02, group, false);
+  add(new THREE.BoxGeometry(3.1, 7.3, 0.35), M({ color: DOORC }), dx0, 3.65, dz0 - 0.05, group, false); add(new THREE.BoxGeometry(1.5, 2.2, 0.4), M({ color: '#BFD8EA', transparent: true, opacity: 0.7 }), dx0, 5.4, dz0 - 0.08, group, false);
+  add(new THREE.SphereGeometry(0.22, 10, 8), M({ color: '#B9BEC4', metalness: 0.8 }), dx0 - 1.1, 3.6, dz0 - 0.3, group, false);
+  // steel cabinet (1.8 m) on the right wall + low shelf of books by the window side
+  for (let i = 0; i < 4; i++) { add(new THREE.BoxGeometry(1.5, 6.3, 2.5), M({ color: '#808B94', metalness: 0.35, roughness: 0.55 }), W / 2 - 0.9, 3.15, 3.2 + i * 2.55); add(new THREE.BoxGeometry(0.1, 0.6, 0.9), M({ color: '#D8DCDF' }), W / 2 - 1.7, 3.6, 3.2 + i * 2.55, group, false); }
+  add(new THREE.BoxGeometry(2, 3.1, 8), M({ color: WOOD }), -W / 2 + 1.2, 1.55, D / 2 - 5.2);
+  for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.5, 0.9 + R() * 0.4, 0.4), M({ color: ['#C0504A', '#3F6FB0', '#E3C25A', '#5A9A6E', '#EDE9DC', '#7C5CA8'][i % 6] }), -W / 2 + 1.2, 3.55 + 0.1, D / 2 - 8 + i * 1.05, group, false);
 
-  // teacher's desk, globe, plant
-  const deskTop = M({ color: '#EAF1F8' }), steel = M({ color: '#2F5FB8' });
-  add(new RoundedBoxGeometry(9, 0.5, 4, 2, 0.15), deskTop, 8, 4.6, -12.6); for (const [x, z] of [[-4, -1.6], [4, -1.6], [-4, 1.6], [4, 1.6]]) add(new THREE.BoxGeometry(0.5, 4.4, 0.5), steel, 8 + x, 2.2, -12.6 + z, group, false);
-  add(new THREE.SphereGeometry(1.3, 24, 16), M({ color: '#5BA8E8' }), 11, 6.7, -12.2); add(new THREE.CylinderGeometry(0.15, 0.4, 1.4, 10), steel, 11, 5.4, -12.2, group, false);
-  add(new THREE.CylinderGeometry(1.2, 0.9, 2, 14), M({ color: '#DDE6F2' }), -19, 1, -14.5); add(new THREE.SphereGeometry(2, 18, 12), M({ color: '#3E9E7A' }), -19, 3.6, -14.5);
+  // teacher's desk (1.2 x 0.6 x 0.75 m), globe, plant
+  const deskTop = M({ color: WOOD }), steel = M({ color: STEEL, metalness: 0.5, roughness: 0.45 });
+  add(new RoundedBoxGeometry(4.4, 0.25, 2.2, 2, 0.06), deskTop, 7, 2.62, -D / 2 + 3.2); add(new THREE.BoxGeometry(4.2, 2.4, 0.18), M({ color: WOOD_D }), 7, 1.3, -D / 2 + 2.2);
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.22, 2.5, 2), steel, 7 + sx * 2, 1.25, -D / 2 + 3.2, group, false);
+  add(new THREE.SphereGeometry(0.75, 24, 16), M({ color: '#5E93C4' }), 8.2, 3.8, -D / 2 + 3.2); add(new THREE.CylinderGeometry(0.12, 0.3, 0.9, 10), steel, 8.2, 3.05, -D / 2 + 3.2, group, false);
+  add(new THREE.CylinderGeometry(0.8, 0.6, 1.8, 14), M({ color: '#B8683F' }), -12.2, 0.9, -D / 2 + 1.2); add(new THREE.SphereGeometry(1.3, 18, 12), M({ color: '#3E8A52' }), -12.2, 2.7, -D / 2 + 1.2);
 
-  // student desks and chairs (4 columns x 4 rows), facing -z
-  const xs = [-12.5, -4, 4.5, 13], zs = [-8, -1.5, 5, 11.5];
-  const topM = M({ color: '#EAF1F8' }), seatCols = ['#35A0C9', '#7C8EF0', '#3E9E9A', '#5F8FD4'];
-  const topG = new RoundedBoxGeometry(5.8, 0.4, 3.4, 2, 0.12), seatG = new RoundedBoxGeometry(2.8, 0.4, 2.8, 2, 0.12), backG = new RoundedBoxGeometry(2.8, 2.6, 0.35, 2, 0.12), legG = new THREE.CylinderGeometry(0.16, 0.16, 4.1, 8), clegG = new THREE.CylinderGeometry(0.14, 0.14, 2.6, 8);
+  // student desks and chairs (4 columns x 4 rows), facing -z.  desk 0.6 x 0.45 m, top 2.9 u; chair seat 1.5 u
+  const xs = [-8.2, -2.7, 2.8, 8.3], zs = [-6.0, -1.6, 2.8, 7.2];
+  const topM = M({ color: WOOD }), edgeM = M({ color: WOOD_D });
+  const topG = new RoundedBoxGeometry(2.4, 0.18, 1.7, 2, 0.05), seatG = new RoundedBoxGeometry(1.6, 0.18, 1.6, 2, 0.05), backG = new RoundedBoxGeometry(1.6, 1.3, 0.14, 2, 0.05);
+  const legG = new THREE.CylinderGeometry(0.07, 0.07, 2.8, 8), clegG = new THREE.CylinderGeometry(0.06, 0.06, 1.45, 8), shelfG = new THREE.BoxGeometry(2.1, 0.08, 1.3);
   const deskGroups = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const x = xs[i], z = zs[j], g = new THREE.Group(); deskGroups.push(g); g.position.set(x, 0, z); group.add(g);
-    add(topG, topM, 0, 4.3, 0, g); for (const [lx, lz] of [[-2.6, -1.4], [2.6, -1.4], [-2.6, 1.4], [2.6, 1.4]]) add(legG, steel, lx, 2.05, lz, g, false);
-    const sm = M({ color: seatCols[(i + j) % 4] }); add(seatG, sm, 0, 2.8, 3.3, g); add(backG, sm, 0, 4.4, 4.6, g);
-    for (const [lx, lz] of [[-1.1, 2.2], [1.1, 2.2], [-1.1, 4.4], [1.1, 4.4]]) add(clegG, steel, lx, 1.3, 3.3 + (lz - 3.3), g, false);
-    if (R() < 0.6) add(new RoundedBoxGeometry(1.6, 0.35, 1.1, 2, 0.08), M({ color: ['#4B6FC8', '#35A0C9', '#7C8EF0', '#3E9E9A'][Math.floor(R() * 4)] }), (R() - 0.5) * 2.4, 4.7, (R() - 0.5) * 1, g, false);
+    add(topG, topM, 0, 2.81, 0, g); add(new THREE.BoxGeometry(2.4, 0.12, 0.1), edgeM, 0, 2.66, 0.8, g, false);
+    for (const [lx, lz] of [[-1.05, -0.7], [1.05, -0.7], [-1.05, 0.7], [1.05, 0.7]]) add(legG, steel, lx, 1.4, lz, g, false);
+    add(shelfG, steel, 0, 1.95, 0.0, g, false);   // under-desk bookshelf rail
+    add(seatG, M({ color: WOOD }), 0, 1.41, SEAT_DZ, g); add(backG, M({ color: WOOD }), 0, 2.45, SEAT_DZ + 0.78, g);
+    for (const [lx, lz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) add(clegG, steel, lx, 0.72, SEAT_DZ + lz, g, false);
+    if (R() < 0.7) add(new RoundedBoxGeometry(0.9, 0.12, 0.7, 2, 0.04), M({ color: ['#F2F0E8', '#6FA0C8', '#E6C56A', '#A9C9A0'][Math.floor(R() * 4)] }), (R() - 0.5) * 0.8, 2.96, (R() - 0.5) * 0.3, g, false);   // exercise book
   }
-  return { group, ceil, xs, zs, ROOM, deskGroups, seat: (i, j) => ({ x: xs[i], z: zs[j] + 3.3, y: 3.0 }), deskTopY: 4.5 };
+  return { group, ceil, xs, zs, ROOM, deskGroups, seatDz: SEAT_DZ, seat: (i, j) => ({ x: xs[i], z: zs[j] + SEAT_DZ, y: 0 }), deskTopY: 2.9 };
 }
