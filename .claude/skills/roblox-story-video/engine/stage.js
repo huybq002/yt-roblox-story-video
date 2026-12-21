@@ -8,7 +8,7 @@ import { buildCorridor, buildLibrary, buildGuardRoom, buildBedroom, canvasTex } 
 import { buildCity } from './city.js';
 import { ACT, gestureFor } from './actions.js';
 
-const BOUNDS = { CLS: [20.5, 16.4, 13], COR: [44, 7.2, 12.5], LIB: [27, 17, 13.5], LBF: [27, 17, 13.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10.5] };
+const BOUNDS = { CLS: [17.5, 15, 13], COR: [44, 7.2, 12.5], LIB: [27, 17, 13.5], LBF: [27, 17, 13.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10.5] };
 const SPK_LOOK = new Set(['Tín', 'Bơ', 'Mai', 'Hùng', 'Cô Thủ Thư', 'Cô Lan']);   // narration (Tín kể) and Con Cáo do not draw glances
 // scripted walks per location: who, line (start at that line's start + delay), from/to [x, z], dur seconds, optional final facing ry
 const MOVES = {
@@ -108,9 +108,10 @@ export function installStage(c) {
       const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
         const clear = (q, a) => { const ax = a.root.position.x, az = a.root.position.z, dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ax - q.x) * dx + (az - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ax, q.z + dz * u - az) > 1.6 || u > 0.92 || q.y > a.root.position.y + 9; };
         const free = (q) => others().every(a => ignore.includes(a) || clear(q, a)) && others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > ((p.loc === "GRD" || p.loc === "BED" || p.loc === "COR") ? 1.5 : 2.3) || q.y > a.root.position.y + 9) && !desks.some(([x, z]) => Math.abs(q.x - x) < 3.4 && Math.abs(q.z - z) < 3.9 && q.y < 8);
+        if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 8.2));
         const d0 = pos.clone().sub(tgt); let best = null;
         for (const deg of [0, 25, -25, 50, -50, 80, -80, 115, -115, 150, -150, 180]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
-          for (let k = 1; k > 0.35; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && free(q)) { if (!best || k > best.k + 0.25) best = { k, q }; break; } } if (best && best.k >= 0.9) break; }
+          const kmin = Math.max(0.35, Math.min(0.8, (p.cam === "CU" ? 5.5 : 7.5) / (d.length() || 1))); for (let k = 1; k > kmin - 1e-6; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && free(q)) { if (!best || k > best.k + 0.25) best = { k, q }; break; } } if (best && best.k >= 0.9) break; }
         const q = best ? best.q : tgt.clone().addScaledVector(d0, 0.3); const k = best ? best.k : 0.3; camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
       const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && E.cams[name.toLowerCase()]) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-17, 11, -11], l: [4, 3.5, 10], fov: 55 } : { p: [17, 9.5, 15.5], l: [-2, 5, -8], fov: 52 }) : null);
       const SEATED = (a) => a.root.position.y > 2;
@@ -143,6 +144,11 @@ export function installStage(c) {
             if (p.cam === 'OTS') { const pos = h2.clone().addScaledVector(dir, -2.6).addScaledVector(rt, 1.5); pos.y += 0.5; place(pos, h.clone().add(V3(0, -0.3, 0)), 34, [w1, w2]); }
             else { const mid = h.clone().add(h2).multiplyScalar(0.5); const dist = lerp(15, 13, k) * ({ GRD: 0.6, COR: 0.7, BED: 0.6 }[p.loc] || 1); const pos = p.loc === 'COR' ? mid.clone().add(V3(-9, 0.8, 5.5)) : mid.clone().addScaledVector(rt, dist); pos.y += 0.6; place(pos, mid, 36, [w1, w2]); } }
         }
+        // declutter: hide background extras that stand between the lens and the subject (no popping on named actors)
+        if (extras.length && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1;
+          for (const e of extras) { const ex = e.root.position.x, ez = e.root.position.z; const u = ((ex - cp.x) * dx + (ez - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - ex, cp.z + dz * u - ez); e.root.visible = !(u > -0.1 && u < 1.05 && lat < 3.2) && Math.hypot(ex - cp.x, ez - cp.z) > 2.5; } }
+        if (E.deskGroups && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1; const named = Object.values(A);
+          for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + 3.3)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || !(u > -0.1 && u < 1.0 && lat < 4.2 && cp.y < 9) || (Math.abs(cp.x - gx) < 3 && Math.abs(cp.z - gz) < 4 ? false : false) ; } }
         // handheld feel + focus on the subject (shallow depth of field for close shots)
         if (p.cam !== 'WIDE' && p.cam !== 'WIDE2') { const sw = 0.035 * (p.cam === 'CU' ? 1 : 0.6); camera.position.x += Math.sin(T * 1.3) * sw; camera.position.y += Math.sin(T * 1.7 + 1) * sw; camera.updateMatrixWorld(); }
         const pst = c.getPost(); if (pst && pst.bokeh && (w1 || p.cam === 'WIDE')) { const f = (w1 ? head(w1) : V3(0, 5, 0)).distanceTo(camera.position); pst.bokeh.uniforms['focus'].value = f; }

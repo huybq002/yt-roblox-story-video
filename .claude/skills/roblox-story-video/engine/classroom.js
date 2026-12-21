@@ -88,12 +88,13 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   const xs = [-12.5, -4, 4.5, 13], zs = [-8, -1.5, 5, 11.5];
   const topM = M({ color: '#EAF1F8' }), seatCols = ['#35A0C9', '#7C8EF0', '#3E9E9A', '#5F8FD4'];
   const topG = new RoundedBoxGeometry(5.8, 0.4, 3.4, 2, 0.12), seatG = new RoundedBoxGeometry(2.8, 0.4, 2.8, 2, 0.12), backG = new RoundedBoxGeometry(2.8, 2.6, 0.35, 2, 0.12), legG = new THREE.CylinderGeometry(0.16, 0.16, 4.1, 8), clegG = new THREE.CylinderGeometry(0.14, 0.14, 2.6, 8);
+  const deskGroups = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-    const x = xs[i], z = zs[j], g = new THREE.Group(); g.position.set(x, 0, z); group.add(g);
+    const x = xs[i], z = zs[j], g = new THREE.Group(); deskGroups.push(g); g.position.set(x, 0, z); group.add(g);
     add(topG, topM, 0, 4.3, 0, g); for (const [lx, lz] of [[-2.6, -1.4], [2.6, -1.4], [-2.6, 1.4], [2.6, 1.4]]) add(legG, steel, lx, 2.05, lz, g, false);
     const sm = M({ color: seatCols[(i + j) % 4] }); add(seatG, sm, 0, 2.8, 3.3, g); add(backG, sm, 0, 4.4, 4.6, g);
     for (const [lx, lz] of [[-1.1, 2.2], [1.1, 2.2], [-1.1, 4.4], [1.1, 4.4]]) add(clegG, steel, lx, 1.3, 3.3 + (lz - 3.3), g, false);
     if (R() < 0.6) add(new RoundedBoxGeometry(1.6, 0.35, 1.1, 2, 0.08), M({ color: ['#4B6FC8', '#35A0C9', '#7C8EF0', '#3E9E9A'][Math.floor(R() * 4)] }), (R() - 0.5) * 2.4, 4.7, (R() - 0.5) * 1, g, false);
   }
-  return { group, ceil, xs, zs, ROOM, seat: (i, j) => ({ x: xs[i], z: zs[j] + 3.3, y: 3.0 }), deskTopY: 4.5 };
+  return { group, ceil, xs, zs, ROOM, deskGroups, seat: (i, j) => ({ x: xs[i], z: zs[j] + 3.3, y: 3.0 }), deskTopY: 4.5 };
 }
