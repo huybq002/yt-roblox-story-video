@@ -235,19 +235,20 @@ export function makeAvatar(style = {}) {
     part(rbox(1.55, 2.0, 0.88, 0.3), m, 0, 0, 0, torso);
     if (s.uniform) {   // school uniform: collar, placket, chest pocket, optional red neckerchief
       const white = mat('#FFFFFF', { roughness: 0.7 });
-      for (const sx of [-1, 1]) { const c = part(rbox(0.5, 0.13, 0.12, 0.04), white, sx * 0.27, 0.9, 0.48, torso); c.rotation.z = -sx * 0.45; c.rotation.x = -0.1; }
-      part(rbox(0.07, 1.7, 0.04, 0.02), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.1, 0.47, torso);
-      part(rbox(0.5, 0.4, 0.05, 0.03), mat('#E3E7EC', { roughness: 0.8 }), -0.45, 0.35, 0.47, torso);
+      for (const sx of [-1, 1]) { const c = part(rbox(0.42, 0.34, 0.05, 0.02), white, sx * 0.2, 0.83, 0.455, torso); c.rotation.z = -sx * 0.7; }   // flat collar flaps forming a V
+      part(rbox(0.05, 1.5, 0.03, 0.01), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.2, 0.445, torso);
+      part(rbox(0.42, 0.36, 0.04, 0.02), mat('#E3E7EC', { roughness: 0.8 }), -0.4, 0.3, 0.45, torso);
       if (s.scarf) { part(rbox(1.3, 0.32, 1.1, 0.12), mat('#D9322B', { roughness: 0.7 }), 0, 0.95, 0.05, torso); const k = part(rbox(0.4, 0.8, 0.12, 0.05), mat('#D9322B', { roughness: 0.7 }), 0, 0.5, 0.58, torso); k.rotation.z = 0.05; }
     }
   }
   // Arms (pivot at shoulder)
   const arms = [];
   for (const side of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(side * 1.2, 3.82, 0); body.add(arm);
+    const arm = new THREE.Group(); arm.position.set(side * 0.98, 3.8, 0); body.add(arm);
     const sleeveCol = s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
     // upper arm (shoulder pivot) + forearm (elbow pivot at y = -0.92) so the elbow can bend
     const ew = s.coat ? 0.8 : s.uniform ? 0.6 : 0.56;
+    part(new THREE.SphereGeometry(ew * 0.56, 14, 10), sleeveCol, 0, 0.02, 0, arm);   // shoulder ball hides the seam to the torso
     part(rbox(ew, 1.0, ew, 0.24), sleeveCol, 0, -0.46, 0, arm);
     const fore = new THREE.Group(); fore.position.set(0, -0.92, 0); arm.add(fore); arm.userData.fore = fore;
     part(new THREE.SphereGeometry(ew * 0.52, 14, 10), sleeveCol, 0, 0, 0, fore);   // elbow joint
