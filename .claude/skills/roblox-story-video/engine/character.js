@@ -211,10 +211,10 @@ export function makeAvatar(style = {}) {
   // Legs (pivot at hip)
   const legs = [];
   for (const side of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(side * 0.5, 2, 0); body.add(leg);
-    part(rbox(0.98, 1.72, 0.98, 0.3), mat(s.pants, { roughness: 0.85 }), 0, -0.86, 0, leg);
-    part(rbox(1.04, 0.34, 1.16, 0.15), mat(s.shoe, { roughness: 0.6 }), 0, -1.83, 0.06, leg);
-    part(rbox(1.06, 0.08, 1.18, 0.03), mat('#3a3a3f', { roughness: 0.9 }), 0, -1.97, 0.06, leg);
+    const leg = new THREE.Group(); leg.position.set(side * 0.4, 2, 0); body.add(leg);
+    part(rbox(0.64, 1.72, 0.7, 0.26), mat(s.pants, { roughness: 0.85 }), 0, -0.86, 0, leg);
+    part(rbox(0.7, 0.34, 1.0, 0.15), mat(s.shoe, { roughness: 0.6 }), 0, -1.83, 0.06, leg);
+    part(rbox(0.72, 0.08, 1.02, 0.03), mat('#3a3a3f', { roughness: 0.9 }), 0, -1.97, 0.06, leg);
     legs.push(leg);
   }
   // Torso
@@ -232,31 +232,31 @@ export function makeAvatar(style = {}) {
     coatMesh.userData.coat = true;
   } else {
     const m = s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 });
-    part(rbox(2.0, 2.0, 1.0, 0.3), m, 0, 0, 0, torso);
+    part(rbox(1.55, 2.0, 0.88, 0.3), m, 0, 0, 0, torso);
     if (s.uniform) {   // school uniform: collar, placket, chest pocket, optional red neckerchief
       const white = mat('#FFFFFF', { roughness: 0.7 });
-      for (const sx of [-1, 1]) { const c = part(rbox(0.5, 0.13, 0.12, 0.04), white, sx * 0.3, 0.9, 0.52, torso); c.rotation.z = -sx * 0.45; c.rotation.x = -0.1; }
-      part(rbox(0.07, 1.7, 0.04, 0.02), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.1, 0.51, torso);
-      part(rbox(0.5, 0.4, 0.05, 0.03), mat('#E3E7EC', { roughness: 0.8 }), -0.55, 0.35, 0.51, torso);
-      if (s.scarf) { part(rbox(1.5, 0.32, 1.2, 0.12), mat('#D9322B', { roughness: 0.7 }), 0, 0.95, 0.05, torso); const k = part(rbox(0.4, 0.8, 0.12, 0.05), mat('#D9322B', { roughness: 0.7 }), 0, 0.5, 0.58, torso); k.rotation.z = 0.05; }
+      for (const sx of [-1, 1]) { const c = part(rbox(0.5, 0.13, 0.12, 0.04), white, sx * 0.27, 0.9, 0.48, torso); c.rotation.z = -sx * 0.45; c.rotation.x = -0.1; }
+      part(rbox(0.07, 1.7, 0.04, 0.02), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.1, 0.47, torso);
+      part(rbox(0.5, 0.4, 0.05, 0.03), mat('#E3E7EC', { roughness: 0.8 }), -0.45, 0.35, 0.47, torso);
+      if (s.scarf) { part(rbox(1.3, 0.32, 1.1, 0.12), mat('#D9322B', { roughness: 0.7 }), 0, 0.95, 0.05, torso); const k = part(rbox(0.4, 0.8, 0.12, 0.05), mat('#D9322B', { roughness: 0.7 }), 0, 0.5, 0.58, torso); k.rotation.z = 0.05; }
     }
   }
   // Arms (pivot at shoulder)
   const arms = [];
   for (const side of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(side * 1.56, 3.82, 0); body.add(arm);
+    const arm = new THREE.Group(); arm.position.set(side * 1.2, 3.82, 0); body.add(arm);
     const sleeveCol = s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
-    if (s.uniform) { part(rbox(1.04, 0.9, 1.04, 0.3), sleeveCol, 0, -0.45, 0, arm); part(rbox(0.9, 1.3, 0.9, 0.3), skin, 0, -1.4, 0, arm); }
-    else { part(rbox(s.coat ? 1.06 : 0.98, 1.62, s.coat ? 1.06 : 0.98, 0.34), sleeveCol, 0, -0.78, 0, arm);
-    part(rbox(0.92, 0.46, 0.92, 0.2), skin, 0, -1.78, 0, arm); }
+    if (s.uniform) { part(rbox(0.6, 0.9, 0.6, 0.24), sleeveCol, 0, -0.45, 0, arm); part(rbox(0.46, 1.1, 0.46, 0.22), skin, 0, -1.3, 0, arm); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.9, 0, arm); }
+    else { part(rbox(s.coat ? 0.8 : 0.56, 1.62, s.coat ? 0.8 : 0.56, 0.24), sleeveCol, 0, -0.78, 0, arm);
+    part(rbox(0.46, 0.46, 0.46, 0.18), skin, 0, -1.78, 0, arm); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.95, 0, arm); }
     const hand = new THREE.Group(); hand.position.set(0, -2.02, 0); arm.add(hand);
     arm.userData.hand = hand;
     arms.push(arm);
   }
   // Bag + strap
   if (s.bag) {
-    part(rbox(0.86, 0.74, 0.34, 0.08), mat('#B08A5B', { roughness: 0.85 }), 1.18, 1.95, 0.28, body);
-    part(rbox(0.9, 0.26, 0.38, 0.06), mat('#8E6B43', { roughness: 0.85 }), 1.18, 2.24, 0.3, body);
+    part(rbox(0.86, 0.74, 0.34, 0.08), mat('#B08A5B', { roughness: 0.85 }), 1.02, 1.95, 0.28, body);
+    part(rbox(0.9, 0.26, 0.38, 0.06), mat('#8E6B43', { roughness: 0.85 }), 1.02, 2.24, 0.3, body);
     const strap = part(new THREE.BoxGeometry(0.2, 2.9, 0.06), mat('#6E5133', { roughness: 0.9 }), 0.05, 3.05, 0.62, body);
     strap.rotation.z = 0.72;
   }

@@ -99,20 +99,28 @@ export function installStage(c) {
       for (const k of ids) { const [x, z, tx, tz, sit] = lay[k]; const a = mk(k); const ry = face(x, z, tx, tz); if (sit) sitAt(a, x, 0, z, ry); else { a.root.position.set(x, 0, z); a.root.rotation.y = ry; } a.baseFace = (k === 'tin' && p.loc === 'CLS') ? 'deadpan' : 'neutral'; a.setFace(a.baseFace); A[k] = a; }
       const extras = p.loc === 'CLS' ? crowd(E, (() => { const out = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if ((i < 2 && j === 3)) continue; out.push([E.xs[i], E.zs[j] + E.seatDz, E.xs[i], -20, 1]); } return out; })(), 21) : p.loc === 'LBF' ? crowd(E, [[12, 7, 22, 12], [12, 1, 22, 12], [10, 4, 22, 12]], 5) : p.loc === 'COR' ? crowd(E, [[28, 2, 20, 3], [31, 3, 20, 3], [-30, 2, -20, 3]], 8) : [];
       if (E.ceil && ['CLS'].includes(p.loc) && Q_top()) E.ceil.visible = false;
-      if (p.loc === 'LBF' && E.trolley) { E.trolley.userData.cloth.visible = true; }
+      if (E.trolley) { E.trolley.visible = p.loc === 'LBF'; if (p.loc === 'LBF') E.trolley.userData.cloth.visible = true; }
       const head = (a) => { const v = new THREE.Vector3(); a.head.getWorldPosition(v); return v; };
       const w1 = A[p.w1], w2 = A[p.w2]; const BD = BOUNDS[p.loc];
       // keep the camera inside the room: pull it toward the target until it fits, and widen the lens a little when pulled in
-      const others = () => [...Object.values(A), ...extras];
-      const desks = p.loc === 'CLS' ? E.xs.flatMap(x => E.zs.map(z => [x, z + 1.0])) : [];
+      const others = () => Object.values(A);
+      const desks = false ? E.xs.flatMap(x => E.zs.map(z => [x, z + 1.0])) : [];
       const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
         const clear = (q, a) => { const ax = a.root.position.x, az = a.root.position.z, dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ax - q.x) * dx + (az - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ax, q.z + dz * u - az) > 1.6 || u > 0.92 || q.y > a.root.position.y + 9; };
-        const free = (q) => others().every(a => ignore.includes(a) || clear(q, a)) && others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > ((p.loc === "GRD" || p.loc === "BED" || p.loc === "COR") ? 1.5 : 2.3) || q.y > a.root.position.y + 9) && !desks.some(([x, z]) => Math.abs(q.x - x) < 1.9 && Math.abs(q.z - z) < 2.9 && q.y < 4.4);
+        const OB = p.loc === 'LBF' ? [[22, 12, 3.4]] : [];
+        const obClear = (q) => OB.every(([ox, oz, r]) => { if (Math.hypot(tgt.x - ox, tgt.z - oz) < r + 1) return Math.hypot(q.x - ox, q.z - oz) > r; const dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ox - q.x) * dx + (oz - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ox, q.z + dz * u - oz) > r || u > 0.97; });
+        const free = (q) => obClear(q) && others().every(a => ignore.includes(a) || clear(q, a)) && others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > ((p.loc === "GRD" || p.loc === "BED" || p.loc === "COR") ? 1.5 : 2.3) || q.y > a.root.position.y + 9) && !desks.some(([x, z]) => Math.abs(q.x - x) < 1.9 && Math.abs(q.z - z) < 2.9 && q.y < 4.4);
         if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 6.6));
-        const d0 = pos.clone().sub(tgt); let best = null;
-        for (const deg of [0, 25, -25, 50, -50, 80, -80, 115, -115, 150, -150, 180]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
-          const kmin = Math.max(0.35, Math.min(0.8, (p.cam === "CU" ? 5.5 : 7.5) / (d.length() || 1))); for (let k = 1; k > kmin - 1e-6; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && free(q)) { if (!best || k > best.k + 0.25) best = { k, q }; break; } } if (best && best.k >= 0.9) break; }
-        const q = best ? best.q : tgt.clone().addScaledVector(d0, 0.3); const k = best ? best.k : 0.3; camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
+        const d0 = pos.clone().sub(tgt); const L0 = d0.length() || 1; let best = null;
+        const kmin = Math.max(0.35, Math.min(0.8, (p.cam === "CU" ? 5.5 : 7.5) / L0));
+        const tryAll = (strict) => { for (const deg of [0, 20, -20, 40, -40, 65, -65, 90, -90, 120, -120]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
+          for (let k = 1; k >= kmin - 1e-6; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && (strict ? free(q) : (obClear(q) && others().every(a => ignore.includes(a) || clear(q, a))))) { const sc = k - Math.abs(deg) / 140; if (!best || sc > best.sc) best = { k, q, sc }; break; } } } };
+        tryAll(true); if (!best) tryAll(false);
+        if (!best) for (const deg of [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs); for (let k = 0.7; k > 0.12; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q)) { best = { k, q, sc: 0 }; break; } } if (best) break; }
+        let q = best ? best.q : tgt.clone().add(V3(0, 1.5, 0)); let k = best ? best.k : 0.3; q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
+        // never end up inside / on top of the subject: keep a minimum lens distance
+        const dmin = p.cam === "CU" ? 4.6 : 6.2, cur0 = q.clone().sub(tgt); if (cur0.length() < dmin) { const q2 = tgt.clone().addScaledVector(cur0.normalize(), dmin); if (inside(q2)) q = q2; else { q = tgt.clone().add(V3(cur0.x, 0, cur0.z).normalize().multiplyScalar(dmin)); q.y = Math.max(q.y, tgt.y + 1.2); } }
+        camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
       const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && E.cams[name.toLowerCase()]) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-12.5, 8.6, -8.5], l: [3, 3.2, 6], fov: 60 } : { p: [12.5, 8.4, 9.6], l: [-2, 3.4, -5], fov: 62 }) : null);
       const SEATED = (a) => !!a._sit;
       const mvs = (MOVES[p.loc] || []).map(m => ({ ...m, a: A[m.who] })).filter(m => m.a);
@@ -148,7 +156,7 @@ export function installStage(c) {
         if (extras.length && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1;
           for (const e of extras) { const ex = e.root.position.x, ez = e.root.position.z; const u = ((ex - cp.x) * dx + (ez - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - ex, cp.z + dz * u - ez); e.root.visible = !(u > -0.1 && u < 1.05 && lat < 3.2) && Math.hypot(ex - cp.x, ez - cp.z) > 2.5; } }
         if (E.deskGroups && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1; const named = Object.values(A);
-          for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + E.seatDz)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || !(u > -0.1 && u < 1.0 && lat < 2.0 && cp.y < 9) || (Math.abs(cp.x - gx) < 3 && Math.abs(cp.z - gz) < 4 ? false : false) ; } }
+          for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + E.seatDz)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || !((u > -0.1 && u < 1.0 && lat < 2.0 && cp.y < 9) || Math.hypot(gx - cp.x, gz + 1 - cp.z) < 3.4) || (Math.abs(cp.x - gx) < 3 && Math.abs(cp.z - gz) < 4 ? false : false) ; } }
         // handheld feel + focus on the subject (shallow depth of field for close shots)
         if (p.cam !== 'WIDE' && p.cam !== 'WIDE2') { const sw = 0.035 * (p.cam === 'CU' ? 1 : 0.6); camera.position.x += Math.sin(T * 1.3) * sw; camera.position.y += Math.sin(T * 1.7 + 1) * sw; camera.updateMatrixWorld(); }
         const pst = c.getPost(); if (pst && pst.bokeh && (w1 || p.cam === 'WIDE')) { const f = (w1 ? head(w1) : V3(0, 5, 0)).distanceTo(camera.position); pst.bokeh.uniforms['focus'].value = f; }
