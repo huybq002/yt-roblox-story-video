@@ -14,6 +14,7 @@ function room(scene, W, D, H, { wall = '#F1F5FA', band = '#8FB4DE', floor = '#CF
   add(new THREE.BoxGeometry(W + 2, H, 1), wallM, 0, H / 2, -D / 2 - 0.5); add(new THREE.BoxGeometry(W + 2, H, 1), wallM, 0, H / 2, D / 2 + 0.5);
   add(new THREE.BoxGeometry(1, H, D + 2), wallM, -W / 2 - 0.5, H / 2, 0); add(new THREE.BoxGeometry(1, H, D + 2), wallM, W / 2 + 0.5, H / 2, 0);
   for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.07, W, 0.14], [0, D / 2 - 0.07, W, 0.14], [-W / 2 + 0.07, 0, 0.14, D], [W / 2 - 0.07, 0, 0.14, D]]) add(new THREE.BoxGeometry(bw, 4, bd), M({ color: band }), bx, 2, bz, group, false);
+  for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.09, W, 0.18], [0, D / 2 - 0.09, W, 0.18], [-W / 2 + 0.09, 0, 0.18, D], [W / 2 - 0.09, 0, 0.18, D]]) add(new THREE.BoxGeometry(bw, 0.55, bd), M({ color: '#4C78B8' }), bx, H - 1.3, bz, group, false);   // frieze stripe
   add(new THREE.BoxGeometry(W + 2, 0.8, D + 2), M({ color: ceilCol }), 0, H + 0.4, 0, ceil, false);
   const nx = Math.max(1, Math.round(W / 14)), nz = Math.max(1, Math.round(D / 14));
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) add(new THREE.BoxGeometry(8, 0.25, 2), M({ color: '#fff', emissive: '#EAF4FF', emissiveIntensity: 1.2 }), -W / 2 + (i + 0.5) * W / nx, H - 0.05, -D / 2 + (j + 0.5) * D / nz, ceil, false);
@@ -32,6 +33,9 @@ export function buildCorridor({ scene }) {
   const r = room(scene, 90, 16, 11.5, { floor: '#D6CFC1', wall: '#EDE9DC', band: '#8FB0BC' }); const { add, group } = r;
   const lockM = ['#4B6FC8', '#35A0C9', '#5F8FD4', '#3E9E9A']; for (let i = 0; i < 24; i++) add(new THREE.BoxGeometry(3.0, 6.3, 1.4), M({ color: '#808B94', metalness: 0.35, roughness: 0.55 }), -40 + i * 3.4, 3.15, -8 + 0.7);
   for (let i = 0; i < 5; i++) { add(new THREE.BoxGeometry(0.5, 7.3, 3.2), M({ color: '#7A5230' }), -34 + i * 17, 3.65, 8 - 0.4, group, false); add(new THREE.BoxGeometry(0.2, 5, 4), M({ color: '#BFD8F4', transparent: true, opacity: .55 }), -34 + i * 17, 5.0, 8 - 0.7, group, false); }
+  { const cols = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC', '#F5D547'];
+    const pt = (col, k) => canvasTex(128, 168, (g) => { g.fillStyle = '#FBFAF4'; g.fillRect(0, 0, 128, 168); g.fillStyle = col; g.fillRect(8, 8, 112, 44); g.fillStyle = '#FFF'; g.fillRect(20, 22, 88, 8); g.fillStyle = col + '99'; if (k % 2) { g.beginPath(); g.arc(64, 98, 30, 0, 7); g.fill(); } else g.fillRect(24, 64, 80, 66); g.fillStyle = '#9AA3AD'; for (let q = 0; q < 3; q++) g.fillRect(16, 138 + q * 8, 96 - q * 14, 3); });
+    for (let i = 0; i < 14; i++) { const x = -40 + i * 6.2 + (i % 3) * 0.7; add(new THREE.PlaneGeometry(2.6, 3.4), new THREE.MeshStandardMaterial({ map: pt(cols[i % 6], i), roughness: 0.9 }), x, 8.6, -8 + 0.12, group, false); } }
   // notice board with the Van meeting schedule (clue 3) and timetable
   const nb = add(new THREE.PlaneGeometry(10, 6.6), new THREE.MeshStandardMaterial({ map: boardTex(['Họp tổ Văn', '8:50 – 10:10', 'Phòng họp, lầu ba', 'Chủ trì: cô Lan'], { title: 'THÔNG BÁO' }), roughness: 0.9 }), -8, 6.2, -6.2, group, false); nb.userData.board = 'meeting';
   add(new THREE.BoxGeometry(10.8, 7.4, 0.3), M({ color: '#2F5FB8' }), -8, 6.2, -6.4, group, false);
