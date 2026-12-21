@@ -28,8 +28,9 @@ function headGeometry() {
 const FACE_W = 1024, FACE_H = 768;
 const faceCache = new Map();
 export const EXPRESSIONS = ['neutral', 'happy', 'surprised', 'scared', 'determined', 'singing', 'shout', 'shut', 'sleep', 'panting', 'smirk', 'suspicious', 'thinking', 'sad', 'angry', 'embarrassed', 'wink', 'cunning', 'deadpan', 'cry', 'awe'];
-export function faceTexture(expr = 'neutral') {
-  if (faceCache.has(expr)) return faceCache.get(expr);
+export function faceTexture(expr = 'neutral', mouth = -1) {
+  const key = mouth < 0 ? expr : expr + '#' + mouth;
+  if (faceCache.has(key)) return faceCache.get(key);
   const c = document.createElement('canvas'); c.width = FACE_W; c.height = FACE_H;
   const g = c.getContext('2d');
   g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111'; g.fillStyle = '#111';
@@ -142,8 +143,18 @@ export function faceTexture(expr = 'neutral') {
       eye(cx - ex, 58, 64); eye(cx + ex, 58, 64);
       g.beginPath(); g.moveTo(cx - 55, 478); g.quadraticCurveTo(cx, 515, cx + 55, 478); g.stroke();
   }
+  if (mouth >= 0) {   // lip-sync: wipe the drawn mouth and paint the requested shape (0 closed, 1 small, 2 half, 3 wide, 4 round)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(cx - 232, 470, 464, 290);
+    const my = 590; g.lineWidth = 20; g.strokeStyle = '#111'; g.lineCap = 'round'; g.fillStyle = '#3a1414';
+    const oval = (rx, ry) => { g.beginPath(); g.ellipse(cx, my, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke(); };
+    if (mouth === 0) { g.beginPath(); g.moveTo(cx - 62, my - 8); g.quadraticCurveTo(cx, my + 20, cx + 62, my - 8); g.stroke(); }
+    else if (mouth === 1) oval(48, 26);
+    else if (mouth === 2) oval(70, 48);
+    else if (mouth === 3) { oval(100, 64); g.fillStyle = '#fff'; g.fillRect(cx - 52, my - 40, 104, 17); g.beginPath(); g.ellipse(cx, my + 36, 38, 14, 0, 0, Math.PI * 2); g.fillStyle = '#d9606a'; g.fill(); }
+    else oval(44, 62);
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  faceCache.set(expr, t);
+  faceCache.set(key, t);
   return t;
 }
 
@@ -201,8 +212,8 @@ export function makeAvatar(style = {}) {
   const legs = [];
   for (const side of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(side * 0.5, 2, 0); body.add(leg);
-    part(rbox(0.98, 1.72, 0.98, 0.08), mat(s.pants, { roughness: 0.85 }), 0, -0.86, 0, leg);
-    part(rbox(1.04, 0.34, 1.16, 0.1), mat(s.shoe, { roughness: 0.6 }), 0, -1.83, 0.06, leg);
+    part(rbox(0.98, 1.72, 0.98, 0.3), mat(s.pants, { roughness: 0.85 }), 0, -0.86, 0, leg);
+    part(rbox(1.04, 0.34, 1.16, 0.15), mat(s.shoe, { roughness: 0.6 }), 0, -1.83, 0.06, leg);
     part(rbox(1.06, 0.08, 1.18, 0.03), mat('#3a3a3f', { roughness: 0.9 }), 0, -1.97, 0.06, leg);
     legs.push(leg);
   }
@@ -221,15 +232,23 @@ export function makeAvatar(style = {}) {
     coatMesh.userData.coat = true;
   } else {
     const m = s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 });
-    part(rbox(2.0, 2.0, 1.0, 0.08), m, 0, 0, 0, torso);
+    part(rbox(2.0, 2.0, 1.0, 0.3), m, 0, 0, 0, torso);
+    if (s.uniform) {   // school uniform: collar, placket, chest pocket, optional red neckerchief
+      const white = mat('#FFFFFF', { roughness: 0.7 });
+      for (const sx of [-1, 1]) { const c = part(rbox(0.5, 0.13, 0.12, 0.04), white, sx * 0.3, 0.9, 0.52, torso); c.rotation.z = -sx * 0.45; c.rotation.x = -0.1; }
+      part(rbox(0.07, 1.7, 0.04, 0.02), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.1, 0.51, torso);
+      part(rbox(0.5, 0.4, 0.05, 0.03), mat('#E3E7EC', { roughness: 0.8 }), -0.55, 0.35, 0.51, torso);
+      if (s.scarf) { part(rbox(1.5, 0.32, 1.2, 0.12), mat('#D9322B', { roughness: 0.7 }), 0, 0.95, 0.05, torso); const k = part(rbox(0.4, 0.8, 0.12, 0.05), mat('#D9322B', { roughness: 0.7 }), 0, 0.5, 0.58, torso); k.rotation.z = 0.05; }
+    }
   }
   // Arms (pivot at shoulder)
   const arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(side * 1.56, 3.82, 0); body.add(arm);
     const sleeveCol = s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
-    part(rbox(s.coat ? 1.06 : 0.98, 1.62, s.coat ? 1.06 : 0.98, 0.12), sleeveCol, 0, -0.78, 0, arm);
-    part(rbox(0.92, 0.46, 0.92, 0.1), skin, 0, -1.78, 0, arm);
+    if (s.uniform) { part(rbox(1.04, 0.9, 1.04, 0.3), sleeveCol, 0, -0.45, 0, arm); part(rbox(0.9, 1.3, 0.9, 0.3), skin, 0, -1.4, 0, arm); }
+    else { part(rbox(s.coat ? 1.06 : 0.98, 1.62, s.coat ? 1.06 : 0.98, 0.34), sleeveCol, 0, -0.78, 0, arm);
+    part(rbox(0.92, 0.46, 0.92, 0.2), skin, 0, -1.78, 0, arm); }
     const hand = new THREE.Group(); hand.position.set(0, -2.02, 0); arm.add(hand);
     arm.userData.hand = hand;
     arms.push(arm);
@@ -270,13 +289,13 @@ export function makeAvatar(style = {}) {
 
   const api = {
     root, body, head, torso, arms, legs, face, faceMat,
-    setFace(expr) { faceMat.map = faceTexture(expr); faceMat.needsUpdate = true; },
+    setFace(expr, mouth = -1) { faceMat.map = faceTexture(expr, mouth); faceMat.needsUpdate = true; },
     pose({ walk = 0, phase = 0, breathe = 0, armL = 0, armR = 0, armRz = 0, armLz = 0, headY = 0, headX = 0 } = {}) {
       const sw = Math.sin(phase) * walk;
       legs[0].rotation.x = sw * 0.75; legs[1].rotation.x = -sw * 0.75;
       arms[0].rotation.x = -sw * 0.75 + armL; arms[1].rotation.x = sw * 0.75 + armR;
       arms[0].rotation.z = armLz; arms[1].rotation.z = armRz;
-      body.position.y = Math.abs(Math.cos(phase)) * 0.12 * walk;
+      body.position.y = Math.abs(Math.cos(phase)) * 0.12 * walk; body.rotation.z = Math.sin(phase) * 0.035 * walk; torso.rotation.y = -sw * 0.16 + headY * 0.15; torso.rotation.z = breathe * 0.012 + armRz * 0.04 - armLz * 0.04;
       torso.scale.y = 1 + breathe * 0.012;
       head.rotation.set(headX, headY, 0);
     },

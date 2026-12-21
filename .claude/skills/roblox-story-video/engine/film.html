@@ -4,7 +4,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000}
 canvas{display:block;width:100vw!important;height:100vh!important}
-#cap{position:fixed;left:50%;top:69%;transform:translate(-50%,-50%);font:800 clamp(40px,7.6vw,96px)/1 'Be Vietnam Pro',system-ui,sans-serif;color:#fff;-webkit-text-stroke:12px #000;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.55);white-space:nowrap;letter-spacing:-.01em;z-index:2}
+#cap{position:fixed;left:50%;top:90%;transform:translate(-50%,-50%);font:800 clamp(34px,6.2vw,80px)/1 'Be Vietnam Pro',system-ui,sans-serif;color:#fff;-webkit-text-stroke:10px #000;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.55);white-space:nowrap;letter-spacing:-.01em;z-index:2}
 </style>
 <script type="importmap">{"imports":{"three":"/three_shim.js","three-real":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body><div id="cap"></div><div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none"></div>
@@ -76,7 +76,7 @@ function composerFor({ dof, ao = true, bloom = [0.45, 0.6, 0.85], grade = {} }) 
 const shake = (t, amt) => new THREE.Vector3(Math.sin(t * 37.1) + Math.sin(t * 23.3) * 0.6, Math.sin(t * 31.7 + 1) + Math.sin(t * 19.9) * 0.5, Math.sin(t * 29.3 + 2) * 0.5).multiplyScalar(amt);
 function autoWords(text, t0, t1) { const ws = text.split(' '); const tot = ws.reduce((s, w) => s + w.length + 2, 0); let acc = 0; const out = []; for (const w of ws) { out.push([t0 + (t1 - t0 - 0.25) * acc / tot, w]); acc += w.length + 2; } out.push([t1, '']); return out; }
 let CAP_T0 = 0;
-let SPK = null; // film_speakers.json (multi-voice): who talks when + caption colours
+let MOUTH = null; let SPK = null; // film_speakers.json (multi-voice): who talks when + caption colours
 function speakerAt(t) { if (!SPK) return null; t += CAP_T0; return SPK.lines.find(l => t >= l.s && t <= l.e) || null; }
 window.speakerAt = speakerAt;
 // speak({ 'Tín': kid, 'Mai': su }, t): the current speaker's avatar gets the line's expression and a small head nod; others settle to neutral-ish idle.
@@ -442,7 +442,7 @@ SH.EXP1 = { env: ['class', 'morning'], fov: 38, async setup(E) { const a = add(Q
 
 // ---------- data-driven series shots (stage.js) ----------
 let FXDYN = null;
-const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, spkLines: () => (SPK ? SPK.lines : []), getPost: () => post, setFx: (v) => { FXDYN = v; } });
+const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, spkLines: () => (SPK ? SPK.lines : []), getPost: () => post, mouthAt: (line, T) => { if (!MOUTH || !SPK) return -1; const L = SPK.lines.find(l => l.line === line), m = MOUTH.lines[line]; if (!L || !m) return -1; const i = Math.floor((T - L.s) * MOUTH.fps); return i >= 0 && i < m.length ? +m[i] : 0; }, setFx: (v) => { FXDYN = v; } });
 // ---------- build ----------
 const def = SH[shot] || STG.dyn(shot);
 const envName = def.env[0];
@@ -452,6 +452,7 @@ camera.fov = def.fov || 45; camera.updateProjectionMatrix();
 const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);
 words = await (await fetch('film_words.json')).json();
+try { const r = await fetch('film_mouth.json'); if (r.ok) MOUTH = await r.json(); } catch (e) {}
 try { const r = await fetch('film_speakers.json'); if (r.ok) SPK = await r.json(); } catch (e) {}
 update = (t) => { E.anim(t); step(t); setCaption(t); comp.render(); Fx.render(def.fx || FXDYN, t + CAP_T0 * 0); };
 window.scene = scene; window.THREE = THREE;

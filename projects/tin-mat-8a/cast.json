@@ -1,12 +1,101 @@
 {
- "hero":   {"skin": "#F0C8A0", "shirt": "#4C7DE0", "pants": "#2B3550", "hair": "#1E2433", "hairStyle": "mop",  "shoe": "#EAF0F8", "bag": true},
- "friend": {"skin": "#E8B88C", "shirt": "#35B6C9", "pants": "#3B4A78", "hair": "#2A2230", "hairStyle": "cap",  "capColor": "#2F6BD8", "shoe": "#EAF0F8"},
- "elder":  {"skin": "#D9A77E", "stripes": ["#F2F5FA", "#4F6FA8"], "pants": "#3E4660", "hair": "#C9CFDA", "hairStyle": "beret", "capColor": "#3A4A7A", "shoe": "#2F3548"},
- "tin":    {"skin": "#F0C8A0", "shirt": "#4C7DE0", "pants": "#2B3550", "hair": "#1E2433", "hairStyle": "mop",  "shoe": "#EAF0F8", "bag": true},
- "bo":     {"skin": "#E8B88C", "shirt": "#35B6C9", "pants": "#3B4A78", "hair": "#2A2230", "hairStyle": "cap",  "capColor": "#2F6BD8", "shoe": "#EAF0F8"},
- "mai":    {"skin": "#F3CFAE", "shirt": "#8C7BE8", "pants": "#2F3A66", "hair": "#2A1E36", "hairStyle": "bun",  "shoe": "#EAF0F8"},
- "hung":   {"skin": "#EDC39B", "shirt": "#F2F5FA", "pants": "#243A7A", "hair": "#141A2B", "hairStyle": "mop",  "shoe": "#2F3548"},
- "thuthu": {"skin": "#D9A77E", "stripes": ["#F2F5FA", "#4F6FA8"], "pants": "#3E4660", "hair": "#C9CFDA", "hairStyle": "beret", "capColor": "#3A4A7A", "shoe": "#2F3548"},
- "colan":  {"skin": "#EBC29C", "shirt": "#6A7FD8", "pants": "#2B3550", "hair": "#1C1B26", "hairStyle": "bun",  "shoe": "#2F3548"},
- "cao":    {"skin": "#C9B5A6", "shirt": "#4B3C8F", "pants": "#232A44", "hair": "#14131F", "hairStyle": "cap",  "capColor": "#3A2F74", "shoe": "#14131F"}
+ "hero": {
+  "skin": "#F0C8A0",
+  "shirt": "#F6F5F0",
+  "pants": "#1F2F5C",
+  "hair": "#1E2433",
+  "hairStyle": "mop",
+  "shoe": "#F2F2EE",
+  "bag": true,
+  "uniform": true
+ },
+ "friend": {
+  "skin": "#E8B88C",
+  "shirt": "#F6F5F0",
+  "pants": "#1F2F5C",
+  "hair": "#2A2230",
+  "hairStyle": "cap",
+  "capColor": "#2F6BD8",
+  "shoe": "#F2F2EE",
+  "uniform": true
+ },
+ "elder": {
+  "skin": "#D9A77E",
+  "stripes": [
+   "#F2F5FA",
+   "#4F6FA8"
+  ],
+  "pants": "#3E4660",
+  "hair": "#C9CFDA",
+  "hairStyle": "beret",
+  "capColor": "#3A4A7A",
+  "shoe": "#2F3548"
+ },
+ "tin": {
+  "skin": "#F0C8A0",
+  "shirt": "#F6F5F0",
+  "pants": "#1F2F5C",
+  "hair": "#1E2433",
+  "hairStyle": "mop",
+  "shoe": "#F2F2EE",
+  "bag": true,
+  "uniform": true
+ },
+ "bo": {
+  "skin": "#E8B88C",
+  "shirt": "#F6F5F0",
+  "pants": "#22336A",
+  "hair": "#2A2230",
+  "hairStyle": "cap",
+  "capColor": "#2F6BD8",
+  "shoe": "#F2F2EE",
+  "uniform": true
+ },
+ "mai": {
+  "skin": "#F3CFAE",
+  "shirt": "#F6F5F0",
+  "pants": "#25346A",
+  "hair": "#2A1E36",
+  "hairStyle": "bun",
+  "shoe": "#F2F2EE",
+  "uniform": true
+ },
+ "hung": {
+  "skin": "#EDC39B",
+  "shirt": "#F6F5F0",
+  "pants": "#1B2A52",
+  "hair": "#141A2B",
+  "hairStyle": "mop",
+  "shoe": "#F2F2EE",
+  "uniform": true
+ },
+ "thuthu": {
+  "skin": "#D9A77E",
+  "stripes": [
+   "#F2F5FA",
+   "#4F6FA8"
+  ],
+  "pants": "#3E4660",
+  "hair": "#C9CFDA",
+  "hairStyle": "beret",
+  "capColor": "#3A4A7A",
+  "shoe": "#2F3548"
+ },
+ "colan": {
+  "skin": "#EBC29C",
+  "shirt": "#6A7FD8",
+  "pants": "#2B3550",
+  "hair": "#1C1B26",
+  "hairStyle": "bun",
+  "shoe": "#2F3548"
+ },
+ "cao": {
+  "skin": "#C9B5A6",
+  "shirt": "#4B3C8F",
+  "pants": "#232A44",
+  "hair": "#14131F",
+  "hairStyle": "cap",
+  "capColor": "#3A2F74",
+  "shoe": "#14131F"
+ }
 }

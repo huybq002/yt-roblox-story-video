@@ -170,3 +170,9 @@ LINK TO LONG VIDEO: <paste the URL after upload; also set it as "Related video" 
 ```
 
 Rules for the kit: never invent facts, numbers or quotes that are not in the dossier; do not put personal data of the user in it; chapter times must come from the real alignment data, not guesses; keep titles honest (no promise the video does not keep).
+
+## Lip-sync (nhép miệng)
+`python3 scripts/lipsync.py <project>` (run after voice_vieneu.py) writes `film_mouth.json`: one mouth-shape string per line (0 closed, 1 small, 2 half, 3 wide, 4 round), 30 fps.
+It uses Rhubarb Lip Sync (`-r phonetic`, language independent) when the `rhubarb` binary is on PATH or in `$RHUBARB`; otherwise a built-in loudness/spectrum analyser.
+film.html loads it and the speaking avatar's mouth is redrawn per frame (`faceTexture(expr, mouth)`).
+Subtitles sit at the bottom (`#cap`, top:90%). Students wear the uniform (`uniform:true`: white shirt, navy trousers, optional red neckerchief `scarf:true`).

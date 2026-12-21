@@ -38,7 +38,7 @@ export function installStage(c) {
     S.sun.follow(V3(0, 4, 0));
     return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + c.capT0(); } };
   }
-  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "none", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
+  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "none", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false, uniform: true, scarf: i % 3 === 0 }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
 
   // layouts: id -> [x, z, faceX, faceZ, sit?]   (y filled in by sit)
   const LAY = {
@@ -126,7 +126,7 @@ export function installStage(c) {
           const x = lerp(m.from[0], m.to[0], sm), z = lerp(m.from[1], m.to[1], sm); m.a.root.position.set(x, 0, z);
           if (u > 0 && u < 1) { moving.add(m.who); m.a.root.rotation.y = Math.atan2(m.to[0] - m.from[0], m.to[1] - m.from[1]); m.a._walk = T * 9; } else if (u >= 1) m.a.root.rotation.y = m.ry ?? m.a.root.rotation.y; else m.a.root.rotation.y = m.a._ry0 ?? m.a.root.rotation.y; }
         for (const [k, a] of Object.entries(A)) { const on = sid === k, seated = SEATED(a); if (a._ry0 === undefined) a._ry0 = a.root.rotation.y;
-          const ex = on ? (cur.expr || 'neutral') : a.baseFace; if (a._ex !== ex) { a.setFace(ex); a._ex = ex; }
+          const ex = on ? (cur.expr || 'neutral') : a.baseFace; const mv = on ? c.mouthAt(cur.line, T) : -1; const mk = ex + '#' + mv; if (a._ex !== mk) { a.setFace(ex, mv); a._ex = mk; }
           let o = { ...ACT.idle(T, 0, a.cfg.ph) }; const gx = on ? gestureFor(cur.expr, cur.act, cur.line, seated) : (seated ? 'desk' : 'idle'); const kk = on ? lineK : 0; o = { ...o, ...ACT[gx](T, kk, a.cfg.ph + cur?.line || 0) };
           if (moving.has(k)) o = { walk: 1, phase: a._walk, armL: 0, armR: 0 };
           // gaze: listeners look at the speaker; the speaker nods a little
