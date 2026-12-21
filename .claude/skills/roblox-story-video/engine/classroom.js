@@ -81,6 +81,16 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   add(new THREE.CircleGeometry(0.9, 32), M({ map: clockTex() }), 8.2, 9.2, -D / 2 + 0.15, group, false);
   add(new THREE.PlaneGeometry(6, 3.4), M({ map: corkTex() }), W / 2 - 0.12, 6.4, -2.5, group, false).rotation.y = -Math.PI / 2;
   add(new THREE.BoxGeometry(0.2, 3.6, 6.2), M({ color: WOOD_D }), W / 2 - 0.1, 6.4, -2.5, group, false);
+  // wall decor: national flag + portrait above the board, posters on the back wall
+  { const c = document.createElement('canvas'); c.width = 192; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#DA251D'; g.fillRect(0, 0, 192, 128); g.fillStyle = '#FFDD00'; g.beginPath();
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 17 : 42, a = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(96 + r * Math.cos(a), 66 + r * Math.sin(a)); } g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    add(new THREE.PlaneGeometry(4.2, 2.8), M({ map: t }), 0, 9.6, -D / 2 + 0.16, group, false);
+    add(new THREE.PlaneGeometry(1.5, 1.9), M({ color: '#C9B58A' }), -3.4, 9.5, -D / 2 + 0.16, group, false);
+    add(new THREE.PlaneGeometry(1.5, 1.9), M({ color: '#C9B58A' }), 3.4, 9.5, -D / 2 + 0.16, group, false);
+    const cols = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC'];
+    cols.forEach((cc, i) => { const pw = add(new THREE.PlaneGeometry(2.4, 3.2), M({ color: cc }), -W / 2 + 0.16, 6.4, -6 + i * 3.1, group, false); pw.rotation.y = Math.PI / 2; });
+  }
   const dz0 = D / 2 - 0.2, dx0 = 10.5;    // door 0.9 x 2.1 m
   add(new THREE.BoxGeometry(3.7, 7.6, 0.3), M({ color: '#5F4126' }), dx0, 3.8, dz0 + 0.02, group, false);
   add(new THREE.BoxGeometry(3.1, 7.3, 0.35), M({ color: DOORC }), dx0, 3.65, dz0 - 0.05, group, false); add(new THREE.BoxGeometry(1.5, 2.2, 0.4), M({ color: '#BFD8EA', transparent: true, opacity: 0.7 }), dx0, 5.4, dz0 - 0.08, group, false);

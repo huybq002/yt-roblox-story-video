@@ -262,7 +262,6 @@ export function makeAvatar(style = {}) {
   if (s.bag) {   // school backpack on the back (no strap across the chest); two short flat straps over the shoulders
     part(rbox(1.4, 1.7, 0.55, 0.2), mat('#2C4A86', { roughness: 0.8 }), 0, 3.0, -0.78, body);
     part(rbox(1.0, 0.7, 0.2, 0.1), mat('#243C70', { roughness: 0.8 }), 0, 2.8, -1.1, body);
-    for (const sx of [-1, 1]) part(rbox(0.16, 0.9, 0.05, 0.02), mat('#243C70', { roughness: 0.8 }), sx * 0.5, 3.55, 0.455, body);
   }
   // Head
   const head = new THREE.Group(); head.position.y = 4.68; body.add(head);

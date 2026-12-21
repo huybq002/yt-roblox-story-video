@@ -43,7 +43,7 @@ export function buildSchool({ scene, rng, lit = 0, xc = 95, seed = 3 }) {
   const R = rng(seed); const M = (o) => new THREE.MeshStandardMaterial(o);
   const group = new THREE.Group(); group.position.set(xc, 0, -28); group.rotation.y = Math.PI; scene.add(group);
   const add = (geo, mat, x, y, z, parent = group, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
-  const WALL = '#EAF0F8', BLUE = '#2F5FB8', WHITE = '#FFFFFF';
+  const WALL = '#F1DFA8', BLUE = '#2F5FB8', WHITE = '#FFFFFF';
 
   // plaza and field
   add(new THREE.BoxGeometry(150, 0.3, 40), M({ color: '#E3EAF4' }), 0, 0.15, 20, group, false);
@@ -73,7 +73,7 @@ export function buildSchool({ scene, rng, lit = 0, xc = 95, seed = 3 }) {
   const cone = add(new THREE.ConeGeometry(14, 10, 4), M({ color: '#4C7DE0' }), 0, H + 26, tz); cone.rotation.y = Math.PI / 4;
   const clock = add(new THREE.CircleGeometry(6, 40), M({ map: clockTex() }), 0, H + 12, tz - 8.05, group, false); clock.rotation.y = Math.PI;
   // rainbow gate (cool spectrum) over a 22-wide opening in the fence, name board under it
-  COOL_RAINBOW.forEach((col, i) => { const r = 11.5 - i * 0.78; const arch = add(new THREE.TorusGeometry(r, 0.42, 10, 48, Math.PI), M({ color: col }), 0, 0.3, 2, group, false); });
+  // (rainbow gate removed: unrealistic)
   for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 12), M({ color: '#7C8EF0' }), sx * 11, 0.2, 2, group, false);
   // fence
   const fenceM = M({ color: '#F4F8FF' }), capM = M({ color: '#2F6BD8' });

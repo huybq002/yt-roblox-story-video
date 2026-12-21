@@ -445,6 +445,7 @@ let FXDYN = null;
 const STG = installStage({ scene, camera, camAt, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, capT0: () => CAP_T0, spkLines: () => (SPK ? SPK.lines : []), getPost: () => post, mouthAt: (line, T) => { if (!MOUTH || !SPK) return -1; const L = SPK.lines.find(l => l.line === line), m = MOUTH.lines[line]; if (!L || !m) return -1; const i = Math.floor((T - L.s) * MOUTH.fps); return i >= 0 && i < m.length ? +m[i] : 0; }, setFx: (v) => { FXDYN = v; } });
 // ---------- build ----------
 const def = SH[shot] || STG.dyn(shot);
+if (def.env[0] === "city") renderer.toneMappingExposure *= 0.8;
 const envName = def.env[0];
 const tod = Q.get('tod') || def.env[1];
 const E = envName.startsWith('int:') ? await STG.envInterior(envName.slice(4), tod) : envName === 'ins' ? await STG.envIns('', tod) : envName === 'class' ? await envClass(tod, def.env[2] || {}) : envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
