@@ -120,6 +120,7 @@ export function installStage(c) {
         let q = best ? best.q : tgt.clone().add(V3(0, 1.5, 0)); let k = best ? best.k : 0.3; q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
         // never end up inside / on top of the subject: keep a minimum lens distance
         const dmin = p.cam === "CU" ? (["GRD", "BED", "COR"].includes(p.loc) ? 6.4 : 4.8) : 6.4, cur0 = q.clone().sub(tgt); if (cur0.length() < dmin) { const q2 = tgt.clone().addScaledVector(cur0.normalize(), dmin); if (inside(q2)) q = q2; else { q = tgt.clone().add(V3(cur0.x, 0, cur0.z).normalize().multiplyScalar(dmin)); q.y = Math.max(q.y, tgt.y + 1.2); } }
+        q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
         camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
       const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && E.cams[name.toLowerCase()]) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-12.5, 8.6, -8.5], l: [3, 3.2, 6], fov: 60 } : { p: [12.5, 8.4, 9.6], l: [-2, 3.4, -5], fov: 62 }) : null);
       const SEATED = (a) => !!a._sit;

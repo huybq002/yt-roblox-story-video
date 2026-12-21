@@ -88,7 +88,7 @@ export function buildBedroom({ scene }) {
   add(new RoundedBoxGeometry(9, 0.25, 3.4, 2, 0.06), M({ color: '#C99B63' }), -6, 2.8, 8); for (const sx of [-4.2, 4.2]) for (const sz of [-1.4, 1.4]) add(new THREE.BoxGeometry(0.3, 2.7, 0.3), M({ color: '#3C4248' }), -6 + sx, 1.35, 8 + sz, group, false);
   const phoneTex = canvasTex(256, 512, (g, W, H) => { g.fillStyle = '#EAF4FF'; g.fillRect(0, 0, W, H); g.fillStyle = '#1B2A5C'; g.fillRect(0, 0, W, 60); g.fillStyle = '#fff'; g.font = `800 26px ${FONT}`; g.fillText('Bảng Tin Cú Đêm', 14, 38); g.fillStyle = '#8FA0C8'; g.fillRect(14, 90, W - 28, 150); g.fillStyle = '#1B2A5C'; g.font = `700 22px ${FONT}`; g.fillText('Chào Cú Đêm...', 14, 290); });
   const phone = add(new RoundedBoxGeometry(1.8, 0.14, 3.6, 2, 0.08), M({ map: phoneTex, emissive: '#7CC8FF', emissiveIntensity: 0.25, emissiveMap: phoneTex }), -6, 3.0, 7.6); phone.rotation.y = 0.2;
-  add(new THREE.SphereGeometry(0.9, 14, 10), M({ color: '#FFFFFF', emissive: '#CFE3FF', emissiveIntensity: 1.1 }), -9, 4.6, 9.5, group, false);
+  add(new THREE.SphereGeometry(0.7, 14, 10), M({ color: '#FFFFFF', emissive: '#CFE3FF', emissiveIntensity: 0.55 }), -9, 4.6, 9.5, group, false);
   const marks = { desk: { x: -6, y: 0, z: 5, ry: Math.PI, sit: 1 }, door: { x: 0, y: 0, z: 9, ry: 0 } };
   const cams = { wide: { p: [6, 7, 10.8], l: [-6, 3.0, 6.5], fov: 58 }, over: { p: [-6, 8, 2.5], l: [-6, 3.0, 8], fov: 36 }, window: { p: [-3, 6, 0], l: [-20, 6, 0], fov: 50 } };
   return { group, ceil: r.ceil, marks, cams, phone };
