@@ -91,6 +91,16 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
     const cols = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC'];
     cols.forEach((cc, i) => { const pw = add(new THREE.PlaneGeometry(2.4, 3.2), M({ color: cc }), -W / 2 + 0.16, 6.4, -6 + i * 3.1, group, false); pw.rotation.y = Math.PI / 2; });
   }
+  // upper-wall decor so the top third of close shots is not a blank cream wall: frieze band + posters on back and right walls
+  { const cols2 = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC', '#F5D547'];
+    for (const [wx, wz, ry, len] of [[0, D / 2 - 0.16, Math.PI, W], [W / 2 - 0.16, 0, -Math.PI / 2, D], [0, -D / 2 + 0.16, 0, W], [-W / 2 + 0.16, 0, Math.PI / 2, D]]) {
+      const fr = add(new THREE.PlaneGeometry(len, 0.55), M({ color: '#4C78B8' }), wx, 10.4, wz, group, false); fr.rotation.y = ry; }
+    const posterTex = (col, k) => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 168; const g = cv.getContext('2d'); g.fillStyle = '#FBFAF4'; g.fillRect(0, 0, 128, 168); g.fillStyle = col; g.fillRect(8, 8, 112, 44); g.fillStyle = '#FFFFFF'; g.fillRect(20, 22, 88, 8); g.fillRect(34, 36, 60, 6);
+      g.fillStyle = col + '99'; if (k % 2) { g.beginPath(); g.arc(64, 98, 30, 0, 7); g.fill(); } else { g.fillRect(24, 64, 80, 66); } g.fillStyle = '#9AA3AD'; for (let r = 0; r < 3; r++) g.fillRect(16, 138 + r * 8, 96 - r * 14, 3);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    for (let i = 0; i < 6; i++) { const pw = add(new THREE.PlaneGeometry(2.4, 3.1), M({ map: posterTex(cols2[i], i) }), -13 + i * 4.4, 8.3, D / 2 - 0.16, group, false); pw.rotation.y = Math.PI; }
+    for (let i = 0; i < 5; i++) { const pw = add(new THREE.PlaneGeometry(2.4, 3.1), M({ map: posterTex(cols2[(i + 2) % 6], i + 1) }), W / 2 - 0.16, 8.3, -8 + i * 4.2, group, false); pw.rotation.y = -Math.PI / 2; }
+  }
   const dz0 = D / 2 - 0.2, dx0 = 10.5;    // door 0.9 x 2.1 m
   add(new THREE.BoxGeometry(3.7, 7.6, 0.3), M({ color: '#5F4126' }), dx0, 3.8, dz0 + 0.02, group, false);
   add(new THREE.BoxGeometry(3.1, 7.3, 0.35), M({ color: DOORC }), dx0, 3.65, dz0 - 0.05, group, false); add(new THREE.BoxGeometry(1.5, 2.2, 0.4), M({ color: '#BFD8EA', transparent: true, opacity: 0.7 }), dx0, 5.4, dz0 - 0.08, group, false);
