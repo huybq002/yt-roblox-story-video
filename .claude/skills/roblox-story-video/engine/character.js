@@ -259,11 +259,10 @@ export function makeAvatar(style = {}) {
     arms.push(arm);
   }
   // Bag + strap
-  if (s.bag) {
-    part(rbox(0.86, 0.74, 0.34, 0.08), mat('#B08A5B', { roughness: 0.85 }), 1.02, 1.95, 0.28, body);
-    part(rbox(0.9, 0.26, 0.38, 0.06), mat('#8E6B43', { roughness: 0.85 }), 1.02, 2.24, 0.3, body);
-    const strap = part(new THREE.BoxGeometry(0.2, 2.9, 0.06), mat('#6E5133', { roughness: 0.9 }), 0.05, 3.05, 0.62, body);
-    strap.rotation.z = 0.72;
+  if (s.bag) {   // school backpack on the back (no strap across the chest); two short flat straps over the shoulders
+    part(rbox(1.4, 1.7, 0.55, 0.2), mat('#2C4A86', { roughness: 0.8 }), 0, 3.0, -0.78, body);
+    part(rbox(1.0, 0.7, 0.2, 0.1), mat('#243C70', { roughness: 0.8 }), 0, 2.8, -1.1, body);
+    for (const sx of [-1, 1]) part(rbox(0.16, 0.9, 0.05, 0.02), mat('#243C70', { roughness: 0.8 }), sx * 0.5, 3.55, 0.455, body);
   }
   // Head
   const head = new THREE.Group(); head.position.y = 4.68; body.add(head);
