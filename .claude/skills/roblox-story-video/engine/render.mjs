@@ -11,7 +11,7 @@ const ENGINE = path.dirname(new URL(import.meta.url).pathname);
 const [shot = 'A', mode = 'still', ...rest] = process.argv.slice(2);
 const o = Object.fromEntries(rest.map(s => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }));
 const PROJ = path.resolve(o.proj || '.');
-const W = +(o.w || 1080), H = +(o.h || 1440);
+const W = +(o.w || 1920), H = +(o.h || 1080);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]);

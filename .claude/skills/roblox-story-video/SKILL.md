@@ -73,7 +73,7 @@ Chạy **cục bộ, offline**, không cần Chrome/ancavn, mỗi dòng thoại 
 - **Không** nhập mật khẩu. Nếu chưa đăng nhập, nhờ người dùng tự đăng nhập.
 
 ## Chuẩn chất lượng (đã có sẵn trong engine, đừng đổi)
-- **Khung hình:** 1080×1440, 30 fps. Cảnh nhanh render nhiều khung phụ (`sub` 2–4) rồi trộn thành nhoè chuyển động.
+- **Khung hình:** 1920×1080 (16:9; Shorts vẫn dọc 1080×1920, truyền w= h=), 30 fps. Cảnh nhanh render nhiều khung phụ (`sub` 2–4) rồi trộn thành nhoè chuyển động.
 - **Màu và ánh sáng:** AgX tonemap, bloom, AO, grade (saturation/contrast 1.06, vignette).
 - **Phụ đề:** từng chữ, Be Vietnam Pro 800, chữ trắng viền đen 12 px, tâm chữ ở 69% chiều cao.
 - **Âm thanh:** lời −16 LUFS, cả bài khoảng −15 LUFS, có limiter. Tiếng ẦM to hơn lời rõ rệt.
