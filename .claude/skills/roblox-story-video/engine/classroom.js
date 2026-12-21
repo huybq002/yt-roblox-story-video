@@ -47,7 +47,7 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   const R = rng(seed); const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
   const { W, D, H } = ROOM; const group = new THREE.Group(); scene.add(group);
   const add = (geo, mat, x, y, z, parent = group, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
-  const WALL = '#EDE9DC', BAND = '#8FB0BC', STEEL = '#3C4248', WOOD = '#C99B63', WOOD_D = '#9B7448', DOORC = '#7A5230';
+  const WALL = '#E2DBC6', BAND = '#8FB0BC', STEEL = '#3C4248', WOOD = '#C99B63', WOOD_D = '#9B7448', DOORC = '#7A5230';
   const wallM = M({ color: WALL }), bandM = M({ color: BAND });
   const WB = 4.2;   // wainscot height 1.2 m
 
@@ -69,8 +69,17 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
     for (const y of [sill, top, (sill + top) / 2 + 1.3]) add(new THREE.BoxGeometry(0.4, 0.22, ow), frameM, -W / 2 + 0.2, y, z, group, false);
     add(new THREE.PlaneGeometry(ow, top - sill), glassM, -W / 2 + 0.1, (sill + top) / 2, z, group, false).rotation.y = Math.PI / 2;
     add(new THREE.BoxGeometry(0.7, 0.3, ow + 0.6), M({ color: '#E4DED0' }), -W / 2 + 0.4, sill - 0.15, z, group, false); }   // sill
+  // depth props: curtains + potted plants at the windows, bin and broom by the door, ceiling fans
+  for (const z of openZ) { for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.25, 6.2, 1.5), M({ color: '#A9C4BC', roughness: 0.95 }), -W / 2 + 0.35, 5.9, z + sz * (ow / 2 + 0.55), group, false);
+    add(new THREE.CylinderGeometry(0.4, 0.3, 0.7, 12), M({ color: '#B5653D' }), -W / 2 + 0.45, sill + 0.35, z - 1.6, group, false); add(new THREE.SphereGeometry(0.7, 12, 10), M({ color: '#4E9A5C' }), -W / 2 + 0.45, sill + 1.1, z - 1.6, group, false); }
+  add(new THREE.CylinderGeometry(0.7, 0.55, 1.6, 14), M({ color: '#5B6770' }), 7.6, 0.8, D / 2 - 1.0, group, false);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 5, 6), M({ color: '#8B6B3E' }), 13.6, 2.5, D / 2 - 1.4, group, false);
+  add(new THREE.BoxGeometry(0.8, 0.3, 0.3), M({ color: '#D9B44A' }), 13.6, 0.2, D / 2 - 1.4, group, false);
   // ceiling with light panels (toggle: E.ceil.visible)
   const ceil = new THREE.Group(); group.add(ceil);
+  for (const fx of [-7.5, 7.5]) for (const fz of [-5, 5]) { const fan = new THREE.Group(); fan.position.set(fx, H - 0.6, fz); ceil.add(fan);
+    add(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 8), M({ color: '#9AA0A6' }), 0, 0.4, 0, fan, false); add(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 12), M({ color: '#7E858C' }), 0, -0.1, 0, fan, false);
+    for (let b = 0; b < 3; b++) { const bl = add(new THREE.BoxGeometry(3.4, 0.1, 0.7), M({ color: '#D8D3C4' }), 0, -0.1, 0, fan, false); bl.position.set(Math.cos(b * 2.094) * 1.9, -0.1, Math.sin(b * 2.094) * 1.9); bl.rotation.y = -b * 2.094; } }
   add(new THREE.BoxGeometry(W + 2, 0.8, D + 2), M({ color: '#F3F1EA' }), 0, H + 0.4, 0, ceil, false);
   for (const x of [-8, 0, 8]) for (const z of [-5, 4]) add(new THREE.BoxGeometry(4.6, 0.2, 0.9), M({ color: '#FFFFFF', emissive: '#F4F8FF', emissiveIntensity: 1.2 }), x, H - 0.05, z, ceil, false);
 
@@ -88,8 +97,6 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
     add(new THREE.PlaneGeometry(4.2, 2.8), M({ map: t }), 0, 9.6, -D / 2 + 0.16, group, false);
     add(new THREE.PlaneGeometry(1.5, 1.9), M({ color: '#C9B58A' }), -3.4, 9.5, -D / 2 + 0.16, group, false);
     add(new THREE.PlaneGeometry(1.5, 1.9), M({ color: '#C9B58A' }), 3.4, 9.5, -D / 2 + 0.16, group, false);
-    const cols = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC'];
-    cols.forEach((cc, i) => { const pw = add(new THREE.PlaneGeometry(2.4, 3.2), M({ color: cc }), -W / 2 + 0.16, 6.4, -6 + i * 3.1, group, false); pw.rotation.y = Math.PI / 2; });
   }
   // upper-wall decor so the top third of close shots is not a blank cream wall: frieze band + posters on back and right walls
   { const cols2 = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC', '#F5D547'];

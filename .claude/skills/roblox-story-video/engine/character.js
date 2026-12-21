@@ -164,6 +164,21 @@ function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const texCache = new Map();
+const uniformTexCache = {};
+// painted school-uniform front: V collar, placket + buttons, chest pocket, optional red neckerchief (black ink outline, flat colours)
+function uniformDecal(scarf) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 380; const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
+  const ink = '#1B1B1F';
+  g.fillStyle = '#F3F1E8'; g.strokeStyle = ink; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(70, 0); g.lineTo(128, 98); g.lineTo(186, 0); g.stroke();           // V neckline
+  for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(128, 98); g.lineTo(128 + sx * 70, 12); g.lineTo(128 + sx * 86, 56); g.lineTo(128 + sx * 20, 124); g.closePath(); g.fill(); g.stroke(); }
+  if (scarf) { g.fillStyle = '#C93A32'; g.beginPath(); g.moveTo(98, 70); g.lineTo(158, 70); g.lineTo(128, 190); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#A82C27'; g.beginPath(); g.arc(128, 82, 17, 0, 7); g.fill(); g.stroke(); }
+  g.strokeStyle = '#7C828A'; g.lineWidth = 3; g.beginPath(); g.moveTo(128, scarf ? 190 : 124); g.lineTo(128, 372); g.stroke();
+  g.fillStyle = '#9CA3AB'; for (const y of [175, 235, 295]) { if (scarf && y < 200) continue; g.beginPath(); g.arc(128, y, 5, 0, 7); g.fill(); }
+  g.strokeStyle = ink; g.lineWidth = 4; g.fillStyle = 'rgba(0,0,0,0.05)'; g.beginPath(); g.roundRect(34, 168, 62, 70, 6); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(34, 184); g.lineTo(96, 184); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 function stripeTex(a, b, n = 9) {
   const k = `s${a}${b}${n}`; if (texCache.has(k)) return texCache.get(k);
   const t = canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < n * 2; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(0, i * h / (n * 2), w, h / (n * 2) + 1); } });
@@ -233,12 +248,12 @@ export function makeAvatar(style = {}) {
   } else {
     const m = s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 });
     part(rbox(1.55, 2.0, 0.88, 0.3), m, 0, 0, 0, torso);
-    if (s.uniform) {   // school uniform: collar, placket, chest pocket, optional red neckerchief
-      const white = mat('#FFFFFF', { roughness: 0.7 });
-      for (const sx of [-1, 1]) { const c = part(rbox(0.42, 0.34, 0.05, 0.02), white, sx * 0.2, 0.83, 0.455, torso); c.rotation.z = -sx * 0.7; }   // flat collar flaps forming a V
-      part(rbox(0.05, 1.5, 0.03, 0.01), mat('#D5D9DE', { roughness: 0.8 }), 0, -0.2, 0.445, torso);
-      part(rbox(0.42, 0.36, 0.04, 0.02), mat('#E3E7EC', { roughness: 0.8 }), -0.4, 0.3, 0.45, torso);
-      if (s.scarf) { part(rbox(1.3, 0.32, 1.1, 0.12), mat('#D9322B', { roughness: 0.7 }), 0, 0.95, 0.05, torso); const k = part(rbox(0.4, 0.8, 0.12, 0.05), mat('#D9322B', { roughness: 0.7 }), 0, 0.5, 0.58, torso); k.rotation.z = 0.05; }
+    if (s.uniform) {   // school uniform: painted on (flat ink-line decal, no 3D collar/pocket)
+      const key = 'u' + (s.scarf ? 1 : 0);
+      if (!uniformTexCache[key]) uniformTexCache[key] = uniformDecal(!!s.scarf);
+      const dec = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.9), new THREE.MeshBasicMaterial({ map: uniformTexCache[key], transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false, toneMapped: true }));
+      dec.position.set(0, -0.02, 0.452); dec.renderOrder = 1; torso.add(dec);
+      if (s.scarf) part(rbox(1.3, 0.22, 1.0, 0.1), mat('#C93A32', { roughness: 0.8 }), 0, 0.97, 0.03, torso);
     }
   }
   // Arms (pivot at shoulder)

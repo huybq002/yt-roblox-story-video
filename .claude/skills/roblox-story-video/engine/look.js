@@ -12,7 +12,7 @@ const PALETTES = {
   // clear: cool, calm daylight (user asked for cold colours only, not glaring). Neutral-white sun, steel/sky blue, white clouds,
   // blue-grey shadows. No warm accents.
   clear: {
-    grade: { sat: 1.12, con: 1.02, vig: 0.05, gam: 0.93, tint: [1.0, 1.0, 1.02] }, exposure: 1.12, hemi: { intensity: 3.0, sky: 0.6, ground: '#F0EEE6' },
+    grade: { sat: 1.05, con: 1.04, vig: 0.12, gam: 1.0, tint: [1.0, 1.0, 1.02] }, exposure: 1.0, hemi: { intensity: 2.6, sky: 0.6, ground: '#F0EEE6' },
     tod: {
       noon: { sky: { zenith: '#3F80D6', horizon: '#B9D8F2', groundSky: '#8FB8E0', sunCol: '#F4F8FF', glowCol: '#EAF2FF', cloudLit: '#FFFFFF', cloudDark: '#9DB4D8', cover: 0.5 }, fog: ['#BBD6EE', 0.0004], sun: ['#F4F8FF', 3.4] },
       morning: { sky: { zenith: '#5590DC', horizon: '#C6DDF2', groundSky: '#9CBEE2', sunCol: '#F4F8FF', glowCol: '#E4EEFF', cloudLit: '#FFFFFF', cloudDark: '#A9BBDC', cover: 0.5 }, fog: ['#C9DEF2', 0.0004], sun: ['#F2F7FF', 3.3] },

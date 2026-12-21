@@ -1,7 +1,7 @@
 {
  "hero": {
   "skin": "#F0C8A0",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#1F2F5C",
   "hair": "#1E2433",
   "hairStyle": "mop",
@@ -11,7 +11,7 @@
  },
  "friend": {
   "skin": "#E8B88C",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#1F2F5C",
   "hair": "#2A2230",
   "hairStyle": "cap",
@@ -33,7 +33,7 @@
  },
  "tin": {
   "skin": "#F0C8A0",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#1F2F5C",
   "hair": "#1E2433",
   "hairStyle": "mop",
@@ -43,7 +43,7 @@
  },
  "bo": {
   "skin": "#E8B88C",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#22336A",
   "hair": "#2A2230",
   "hairStyle": "cap",
@@ -53,7 +53,7 @@
  },
  "mai": {
   "skin": "#F3CFAE",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#25346A",
   "hair": "#2A1E36",
   "hairStyle": "bun",
@@ -62,7 +62,7 @@
  },
  "hung": {
   "skin": "#EDC39B",
-  "shirt": "#F6F5F0",
+  "shirt": "#EEEBE1",
   "pants": "#1B2A52",
   "hair": "#141A2B",
   "hairStyle": "mop",

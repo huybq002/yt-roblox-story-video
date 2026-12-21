@@ -45,7 +45,7 @@ export function installStage(c) {
     CLS: (E) => { const s0 = E.seat(0, 3), s1 = E.seat(1, 3); return { tin: [s0.x, s0.z, s0.x, -20, 1], bo: [s1.x, s1.z, s1.x, -20, 1], mai: [(s0.x + s1.x) / 2, s0.z - 0.8, s0.x, s0.z], hung: [(s1.x + E.xs[2]) / 2, s1.z - 0.4, s1.x, s1.z] }; },
     COR: () => ({ tin: [-14, 2, -10, 3.4], mai: [-10.5, 3.4, -14, 2], bo: [-18, 3, -14, 2], hung: [-7, 1.6, -10.5, 3.4] }),
     LIB: () => ({ tin: [4, -2.6, 4, -7.4], thuthu: [4, -7.6, 4, -2.6] }),
-    LBF: () => ({ mai: [22, 8.4, 22, 12], tin: [25.2, 6.2, 22, 12], bo: [26.4, 4.2, 22, 12], hung: [24, 3.4, 22, 12], thuthu: [19.5, 3.2, 22, 12], colan: [8, 9, 22, 12] }),
+    LBF: () => ({ mai: [22, 8.4, 22, 12], tin: [25.8, 7.6, 22, 12], bo: [28.6, 5.2, 22, 12], hung: [18.2, 6.8, 22, 12], thuthu: [22.2, 3.4, 22, 12], colan: [8, 9, 22, 12] }),
     GRD: () => ({ tin: [-2, 0.5, 2, 0.5], mai: [2, 0.5, -2, 0.5] }),
     BED: () => ({ tin: [-6, 7.0, -6, 9.5, 1] }),
   };
@@ -107,7 +107,7 @@ export function installStage(c) {
       const desks = false ? E.xs.flatMap(x => E.zs.map(z => [x, z + 1.0])) : [];
       const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
         const clear = (q, a) => { const ax = a.root.position.x, az = a.root.position.z, dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ax - q.x) * dx + (az - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ax, q.z + dz * u - az) > ((p.cam === 'MED' || p.cam === 'CU') ? 2.5 : 1.6) || u > 0.92 || q.y > a.root.position.y + 9; };
-        const OB = p.loc === 'LBF' ? [[22, 12, 3.4]] : p.loc === 'LIB' ? [[-1, -10, 3.2], [4, -10, 3.2], [9, -10, 3.2]] : [];
+        const OB = p.loc === 'LBF' ? [[22, 12, 4.8]] : p.loc === 'LIB' ? [[-1, -10, 3.2], [4, -10, 3.2], [9, -10, 3.2]] : [];
         const obClear = (q) => OB.every(([ox, oz, r]) => { if (Math.hypot(tgt.x - ox, tgt.z - oz) < r + 1) return Math.hypot(q.x - ox, q.z - oz) > r; const dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ox - q.x) * dx + (oz - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ox, q.z + dz * u - oz) > r || u > 0.97; });
         const free = (q) => obClear(q) && others().every(a => ignore.includes(a) || clear(q, a)) && others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > ((p.loc === "GRD" || p.loc === "BED" || p.loc === "COR") ? 1.5 : 2.3) || q.y > a.root.position.y + 9) && !desks.some(([x, z]) => Math.abs(q.x - x) < 1.9 && Math.abs(q.z - z) < 2.9 && q.y < 4.4);
         if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 6.6));
@@ -144,6 +144,9 @@ export function installStage(c) {
           if (on) { o.headX = (o.headX || 0) + 0.06 * Math.sin(T * 9 + 1); o.headY = (o.headY || 0) + 0.08 * Math.sin(T * 3.3); }
           if (p.cam === 'CU') for (const kk of ['armL', 'armR']) if (o[kk] < 0) o[kk] *= 0.3;   // keep hands out of the lens on close-ups
           a.pose({ breathe: Math.sin(T * 2 * a.cfg.sp + a.cfg.ph), ...o }); if (seated) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); }
+        // keep standing named actors from interpenetrating: push overlapping pairs apart (from their fixed base positions, so it never accumulates)
+        { const free = Object.entries(A).filter(([k, a]) => !a._sit && !mvs.some(m => m.who === k)); free.forEach(([k, a]) => { if (!a._base) a._base = [a.root.position.x, a.root.position.z]; });
+          for (const [k, a] of free) { let px = 0, pz = 0; for (const [k2, b] of free) { if (a === b) continue; const dx = a._base[0] - b._base[0], dz = a._base[1] - b._base[1], d = Math.hypot(dx, dz) || 0.01; if (d < 3.6) { const f = (3.6 - d) / 2; px += dx / d * f; pz += dz / d * f; } } a.root.position.x = a._base[0] + px; a.root.position.z = a._base[1] + pz; } }
         extras.forEach((a, i) => { idle(a, T + i); if (SEATED(a)) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); });
         const k = Math.min(1, t / 5), kp = Math.min(1, t / 4); camera.fov = 40;
         if (p.cam === 'WIDE' || p.cam === 'WIDE2') { const c = preset(p.cam); const q = c.p; camera.fov = c.fov || 52; camAt(V3(lerp(q[0], q[0] * 0.96, k), q[1], lerp(q[2], q[2] * 0.96, k)), V3(...c.l)); }
