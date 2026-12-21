@@ -246,10 +246,14 @@ export function makeAvatar(style = {}) {
   for (const side of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(side * 1.2, 3.82, 0); body.add(arm);
     const sleeveCol = s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
-    if (s.uniform) { part(rbox(0.6, 0.9, 0.6, 0.24), sleeveCol, 0, -0.45, 0, arm); part(rbox(0.46, 1.1, 0.46, 0.22), skin, 0, -1.3, 0, arm); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.9, 0, arm); }
-    else { part(rbox(s.coat ? 0.8 : 0.56, 1.62, s.coat ? 0.8 : 0.56, 0.24), sleeveCol, 0, -0.78, 0, arm);
-    part(rbox(0.46, 0.46, 0.46, 0.18), skin, 0, -1.78, 0, arm); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.95, 0, arm); }
-    const hand = new THREE.Group(); hand.position.set(0, -2.02, 0); arm.add(hand);
+    // upper arm (shoulder pivot) + forearm (elbow pivot at y = -0.92) so the elbow can bend
+    const ew = s.coat ? 0.8 : s.uniform ? 0.6 : 0.56;
+    part(rbox(ew, 1.0, ew, 0.24), sleeveCol, 0, -0.46, 0, arm);
+    const fore = new THREE.Group(); fore.position.set(0, -0.92, 0); arm.add(fore); arm.userData.fore = fore;
+    part(new THREE.SphereGeometry(ew * 0.52, 14, 10), sleeveCol, 0, 0, 0, fore);   // elbow joint
+    if (s.uniform) { part(rbox(0.46, 1.0, 0.46, 0.2), skin, 0, -0.52, 0, fore); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.08, 0, fore); }
+    else { part(rbox(ew * 0.96, 0.55, ew * 0.96, 0.22), sleeveCol, 0, -0.3, 0, fore); part(rbox(0.46, 0.4, 0.46, 0.16), skin, 0, -0.76, 0, fore); part(new THREE.SphereGeometry(0.29, 16, 12), skin, 0, -1.0, 0, fore); }
+    const hand = new THREE.Group(); hand.position.set(0, -1.1, 0); fore.add(hand);
     arm.userData.hand = hand;
     arms.push(arm);
   }
@@ -290,11 +294,14 @@ export function makeAvatar(style = {}) {
   const api = {
     root, body, head, torso, arms, legs, face, faceMat,
     setFace(expr, mouth = -1) { faceMat.map = faceTexture(expr, mouth); faceMat.needsUpdate = true; },
-    pose({ walk = 0, phase = 0, breathe = 0, armL = 0, armR = 0, armRz = 0, armLz = 0, headY = 0, headX = 0 } = {}) {
+    pose({ walk = 0, phase = 0, breathe = 0, armL = 0, armR = 0, armRz = 0, armLz = 0, headY = 0, headX = 0, elbowL, elbowR } = {}) {
       const sw = Math.sin(phase) * walk;
       legs[0].rotation.x = sw * 0.75; legs[1].rotation.x = -sw * 0.75;
       arms[0].rotation.x = -sw * 0.75 + armL; arms[1].rotation.x = sw * 0.75 + armR;
       arms[0].rotation.z = armLz; arms[1].rotation.z = armRz;
+      // elbow: natural slight bend, more when the arm is raised forward (negative x), swings with the walk
+      const eb = (x, w) => -(0.14 + 0.62 * Math.max(0, Math.min(1, -x / 1.7))) - 0.25 * Math.max(0, w);
+      arms[0].userData.fore.rotation.x = elbowL ?? eb(arms[0].rotation.x, -sw); arms[1].userData.fore.rotation.x = elbowR ?? eb(arms[1].rotation.x, sw);
       body.position.y = Math.abs(Math.cos(phase)) * 0.12 * walk; body.rotation.z = Math.sin(phase) * 0.035 * walk; torso.rotation.y = -sw * 0.16 + headY * 0.15; torso.rotation.z = breathe * 0.012 + armRz * 0.04 - armLz * 0.04;
       torso.scale.y = 1 + breathe * 0.012;
       head.rotation.set(headX, headY, 0);

@@ -46,7 +46,7 @@ export const LOOK = !ANIME ? null : {
   tone: THREE.NeutralToneMapping,
   aoBlend: 0.3, bloomScale: 0.65, bloomThresholdAdd: 0.06,
   sunScale: 0.36,                              // toon surfaces are not tone-compressed like PBR: keep the sun lower
-  outline: { color: '#2A1646', px: 5, maxWorld: 0.09 },  // line width in output pixels, capped in world units so far crowds stay clean
+  outline: { color: '#000000', px: 5, maxWorld: 0.09 },  // line width in output pixels, capped in world units so far crowds stay clean
   ...(PALETTES[PAL] || PALETTES.clear),
 };
 
