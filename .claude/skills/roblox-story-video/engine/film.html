@@ -84,7 +84,7 @@ const _lastExpr = new Map();
 function speak(map, t) { const cur = speakerAt(t); for (const [n, a] of Object.entries(map)) { const on = cur && cur.spk === n; const ex = on ? (cur.expr || 'neutral') : (a.baseFace || 'neutral'); if (_lastExpr.get(a) !== ex) { a.setFace(ex); _lastExpr.set(a, ex); }
   if (on) a.pose({ headX: 0.06 * Math.sin((t + CAP_T0) * 9), headY: 0.05 * Math.sin((t + CAP_T0) * 3.1) }); } }
 window.speak = speak;
-function setCaption(t) { t += CAP_T0; let w = '', sp = null; for (const [s, txt, who] of words) if (t >= s) { w = txt; sp = who; } cap.textContent = w; cap.style.color = (SPK && sp && SPK.colors[sp]) || '#fff'; }
+function setCaption(t) { t += CAP_T0; let w = '', sp = null; for (const [s, txt, who] of words) if (t >= s) { w = txt; sp = who; } cap.textContent = new URLSearchParams(location.search).get('caps') === '1' ? w : ''; cap.style.color = (SPK && sp && SPK.colors[sp]) || '#fff'; }
 function sprite() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,240,200,0.8)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 function conchGeometry() {
   const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector2(Math.sin(t * Math.PI) * (0.08 + 0.32 * Math.pow(1 - t, 0.7)) + 0.01, t * 0.9 - 0.45)); }
