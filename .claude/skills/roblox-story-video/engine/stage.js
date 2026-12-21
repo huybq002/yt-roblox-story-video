@@ -105,6 +105,7 @@ export function installStage(c) {
       // keep the camera inside the room: pull it toward the target until it fits, and widen the lens a little when pulled in
       const others = () => Object.values(A);
       const desks = false ? E.xs.flatMap(x => E.zs.map(z => [x, z + 1.0])) : [];
+      const lockedDeg = {};
       const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
         const clear = (q, a) => { const ax = a.root.position.x, az = a.root.position.z, dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ax - q.x) * dx + (az - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ax, q.z + dz * u - az) > ((p.cam === 'MED' || p.cam === 'CU') ? 2.5 : 1.6) || u > 0.92 || q.y > a.root.position.y + 9; };
         const OB = p.loc === 'LBF' ? [[22, 12, 4.8]] : p.loc === 'LIB' ? [[-1, -10, 3.2], [4, -10, 3.2], [9, -10, 3.2]] : [];
@@ -113,9 +114,10 @@ export function installStage(c) {
         if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 6.6));
         const d0 = pos.clone().sub(tgt); const L0 = d0.length() || 1; let best = null;
         const kmin = Math.max(0.35, Math.min(0.8, (p.cam === "CU" ? 5.5 : 7.5) / L0));
-        const tryAll = (strict) => { for (const deg of [0, 20, -20, 40, -40, 65, -65, 90, -90, 120, -120]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
-          for (let k = 1; k >= kmin - 1e-6; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && (strict ? free(q) : (obClear(q) && others().every(a => ignore.includes(a) || clear(q, a))))) { const sc = k - Math.abs(deg) / 140; if (!best || sc > best.sc) best = { k, q, sc }; break; } } } };
+        const tryAll = (strict) => { for (const deg of (lockedDeg[p.cam + p.loc] !== undefined ? [lockedDeg[p.cam + p.loc]] : [0, 20, -20, 40, -40, 65, -65, 90, -90, 120, -120])) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
+          for (let k = 1; k >= kmin - 1e-6; k -= 0.02) { const q = tgt.clone().addScaledVector(d, k); if (inside(q) && (strict ? free(q) : (obClear(q) && others().every(a => ignore.includes(a) || clear(q, a))))) { const sc = k - Math.abs(deg) / 140; if (!best || sc > best.sc) best = { k, q, sc, deg }; break; } } } };
         tryAll(true); if (!best) tryAll(false);
+        if (best && best.deg !== undefined && lockedDeg[p.cam + p.loc] === undefined) lockedDeg[p.cam + p.loc] = best.deg;   // keep the same side for the whole shot: no camera jumps
         if (!best) for (const deg of [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs); for (let k = 0.7; k > 0.12; k -= 0.05) { const q = tgt.clone().addScaledVector(d, k); if (inside(q)) { best = { k, q, sc: 0 }; break; } } if (best) break; }
         let q = best ? best.q : tgt.clone().add(V3(0, 1.5, 0)); let k = best ? best.k : 0.3; q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
         // never end up inside / on top of the subject: keep a minimum lens distance
@@ -159,9 +161,9 @@ export function installStage(c) {
         }
         // declutter: hide background extras that stand between the lens and the subject (no popping on named actors)
         if (extras.length && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1;
-          for (const e of extras) { const ex = e.root.position.x, ez = e.root.position.z; const u = ((ex - cp.x) * dx + (ez - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - ex, cp.z + dz * u - ez); e.root.visible = !(u > -0.1 && u < 1.05 && lat < 3.2) && Math.hypot(ex - cp.x, ez - cp.z) > 2.5; } }
+          for (const e of extras) { const ex = e.root.position.x, ez = e.root.position.z; const u = ((ex - cp.x) * dx + (ez - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - ex, cp.z + dz * u - ez); e.root.visible = (t < 0.04 || e.root.visible) && !(u > -0.1 && u < 1.05 && lat < 3.2) && Math.hypot(ex - cp.x, ez - cp.z) > 2.5; } }
         if (E.deskGroups && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1; const named = Object.values(A);
-          for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + E.seatDz)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || !((u > -0.1 && u < 1.0 && lat < 2.0 && cp.y < 9) || Math.hypot(gx - cp.x, gz + 1 - cp.z) < 3.4) || (Math.abs(cp.x - gx) < 3 && Math.abs(cp.z - gz) < 4 ? false : false) ; } }
+          for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + E.seatDz)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || (t < 0.04 || g.visible) && !((u > -0.1 && u < 1.0 && lat < 2.0 && cp.y < 9) || Math.hypot(gx - cp.x, gz + 1 - cp.z) < 3.4)   ; } }
         // handheld feel + focus on the subject (shallow depth of field for close shots)
         if (p.cam !== 'WIDE' && p.cam !== 'WIDE2') { const sw = 0.035 * (p.cam === 'CU' ? 1 : 0.6); camera.position.x += Math.sin(T * 1.3) * sw; camera.position.y += Math.sin(T * 1.7 + 1) * sw; camera.updateMatrixWorld(); }
         const pst = c.getPost(); if (pst && pst.bokeh && (w1 || p.cam === 'WIDE')) { const f = (w1 ? head(w1) : V3(0, 5, 0)).distanceTo(camera.position); pst.bokeh.uniforms['focus'].value = f; }
