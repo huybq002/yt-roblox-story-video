@@ -27,7 +27,7 @@ const MARK = { surprised: '!', scared: '!', shout: '!', thinking: '?', suspiciou
 export function installStage(c) {
   const { scene, camera, camAt: camAt0, CAST, makeAvatar, randomStyle, STRIPES, idle, speakerAt, skyAndSun, W, STRIPES: ST, tod0 } = c;
   const camAt = (p, l) => { camAt0(p, l); camera.updateProjectionMatrix(); };   // fov changes per frame
-  const mk = (id) => { const st = CAST[id] || (id === 'tin' ? CAST.hero : {}) || {}; const a = makeAvatar({ ...st, shirtTex: st.stripes ? STRIPES(...st.stripes) : undefined }); a.id = id; a.cfg = { ph: id.length * 1.7, sp: 0.8 }; scene.add(a.root); return a; };
+  const mk = (id) => { const st = CAST[id] || (id === 'tin' ? CAST.hero : {}) || {}; const a = makeAvatar({ ...st, shirtTex: st.stripes ? STRIPES(...st.stripes) : undefined }); a.id = id; a.cfg = { ph: id.length * 1.7, sp: 0.8 }; scene.add(a.root); blob(a); return a; };
   const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 
   async function envInterior(kind, tod) {
@@ -38,7 +38,10 @@ export function installStage(c) {
     S.sun.follow(V3(0, 4, 0));
     return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + c.capT0(); } };
   }
-  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "cap", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false, uniform: true, scarf: i % 3 === 0 }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
+  let blobTex = null;
+  const blob = (a) => { blobTex ||= canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 62); r.addColorStop(0, 'rgba(20,18,30,0.5)'); r.addColorStop(1, 'rgba(20,18,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.6), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; a.root.add(m); return a; };
+  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "cap", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false, uniform: true, scarf: i % 3 === 0 }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return blob(a); }); };
 
   // layouts: id -> [x, z, faceX, faceZ, sit?]   (y filled in by sit)
   const LAY = {
@@ -86,7 +89,7 @@ export function installStage(c) {
         if (spec.tail) { g.fillStyle = '#8A7BE8'; g.beginPath(); g.moveTo(560, 560); g.quadraticCurveTo(690, 540, 720, 640); g.quadraticCurveTo(640, 610, 600, 660); g.closePath(); g.fill(); } return; }
       if (spec.custom === 'crumbs') { g.fillStyle = '#CFDAEA'; g.fillRect(0, 96, w, h); g.fillStyle = '#2F5FB8'; g.fillRect(0, 96, w, 14); g.fillStyle = '#fff'; g.fillText('DƯỚI SÀN, CẠNH TỦ', 36, 50); g.fillStyle = '#2B3550'; g.fillRect(40, 140, 220, 330); g.fillStyle = '#4B6FC8'; g.fillRect(52, 152, 196, 306); g.fillStyle = '#F2D8A8'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(400 + (i * 97 % 420), 480 + (i * 53 % 190), 5 + (i % 4) * 2, 0, 7); g.fill(); } return; }
       g.fillText(spec.title, 36, 50); g.fillStyle = '#2A3A66'; g.font = `600 44px ${FONT}`; const rh = 96, y0 = 150;
-      spec.rows.forEach((r, i) => { if (i === spec.hi) { g.fillStyle = '#CFE3FF'; g.fillRect(24, y0 + i * rh - 44, w - 48, rh - 8); g.fillStyle = '#2A3A66'; } g.font = `${i ? 600 : 800} 44px ${FONT}`; r.forEach((cell, k) => g.fillText(cell, 60 + (k ? (k === 1 ? 260 : 640) : 0), y0 + i * rh)); g.fillStyle = '#C0CFE6'; g.fillRect(24, y0 + i * rh + 44, w - 48, 3); g.fillStyle = '#2A3A66'; });
+      spec.rows.forEach((r, i) => { if (i === spec.hi) { g.fillStyle = '#CFE3FF'; g.fillRect(24, y0 + i * rh - 44, w - 48, rh - 8); g.fillStyle = '#2A3A66'; } g.font = `${i ? 600 : 800} 44px ${FONT}`; const cx = r.length > 2 ? [60, 360, 700, w] : [60, 470, w]; r.forEach((cell, k) => g.fillText(cell, cx[k], y0 + i * rh, cx[k + 1] - cx[k] - 30)); g.fillStyle = '#C0CFE6'; g.fillRect(24, y0 + i * rh + 44, w - 48, 3); g.fillStyle = '#2A3A66'; });
     });
   }
   async function envIns(kind, tod, E0) {
@@ -110,13 +113,13 @@ export function installStage(c) {
       // keep the camera inside the room: pull it toward the target until it fits, and widen the lens a little when pulled in
       const others = () => Object.values(A);
       const desks = false ? E.xs.flatMap(x => E.zs.map(z => [x, z + 1.0])) : [];
-      const lockedDeg = {};
-      const place = (pos, tgt, fov, ignore = []) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
+      const lockedDeg = {}; let shotMood = null;
+      const place = (pos, tgt, fov, ignore = [], comp = null) => { const inside = (q) => Math.abs(q.x) < BD[0] && Math.abs(q.z) < BD[1] && q.y > 1.2 && q.y < BD[2];
         const clear = (q, a) => { const ax = a.root.position.x, az = a.root.position.z, dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ax - q.x) * dx + (az - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ax, q.z + dz * u - az) > ((p.cam === 'MED' || p.cam === 'CU') ? 2.5 : 1.6) || u > 0.92 || q.y > a.root.position.y + 9; };
-        const OB = p.loc === 'LBF' ? [[22, 12, 4.8]] : p.loc === 'LIB' ? [[-1, -10, 3.2], [4, -10, 3.2], [9, -10, 3.2]] : [];
+        const OB = p.loc === 'LBF' ? [[22, 12, 4.8]] : p.loc === 'LIB' ? [[-1, -10, 3.2], [4, -10, 3.2], [9, -10, 3.2]] : p.loc === 'EQP' ? [[-6, -8, 5.6]] : [];
         const obClear = (q) => OB.every(([ox, oz, r]) => { if (Math.hypot(tgt.x - ox, tgt.z - oz) < r + 1) return Math.hypot(q.x - ox, q.z - oz) > r; const dx = tgt.x - q.x, dz = tgt.z - q.z, L = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((ox - q.x) * dx + (oz - q.z) * dz) / L)); return Math.hypot(q.x + dx * u - ox, q.z + dz * u - oz) > r || u > 0.97; });
         const free = (q) => obClear(q) && others().every(a => ignore.includes(a) || clear(q, a)) && others().every(a => ignore.includes(a) || Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > ((p.loc === "GRD" || p.loc === "BED" || p.loc === "COR") ? 1.5 : 2.3) || q.y > a.root.position.y + 9) && !desks.some(([x, z]) => Math.abs(q.x - x) < 1.9 && Math.abs(q.z - z) < 2.9 && q.y < 4.4);
-        if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 6.6));
+        if (p.loc === 'CLS') pos = pos.clone().setY(Math.max(pos.y, 5.4));
         const d0 = pos.clone().sub(tgt); const L0 = d0.length() || 1; let best = null;
         const kmin = Math.max(0.35, Math.min(0.8, (p.cam === "CU" ? 5.5 : 7.5) / L0));
         const tryAll = (strict) => { for (const deg of (lockedDeg[p.cam + p.loc] !== undefined ? [lockedDeg[p.cam + p.loc]] : [0, 20, -20, 40, -40, 65, -65, 90, -90, 120, -120])) { const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); const d = V3(d0.x * cs - d0.z * sn, d0.y, d0.x * sn + d0.z * cs);
@@ -128,7 +131,11 @@ export function installStage(c) {
         // never end up inside / on top of the subject: keep a minimum lens distance
         const dmin = p.cam === "CU" ? (["GRD", "BED", "COR"].includes(p.loc) ? 6.4 : 4.8) : 6.4, cur0 = q.clone().sub(tgt); if (cur0.length() < dmin) { const q2 = tgt.clone().addScaledVector(cur0.normalize(), dmin); if (inside(q2)) q = q2; else { q = tgt.clone().add(V3(cur0.x, 0, cur0.z).normalize().multiplyScalar(dmin)); q.y = Math.max(q.y, tgt.y + 1.2); } }
         q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
-        camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
+        camera.fov = fov * (k < 1 ? 1 + (1 - k) * 0.8 : 1);
+        // composition: eyes on the upper third, and lead room on the side the subject is looking to
+        if (comp) { const dist = q.distanceTo(tgt), fh = 2 * dist * Math.tan(camera.fov * Math.PI / 360); const look = tgt.clone(); look.y -= fh * comp.third;
+          const view = tgt.clone().sub(q); view.y = 0; view.normalize(); const sr = V3(-view.z, 0, view.x); look.addScaledVector(sr, sr.dot(comp.fwd) * fh * comp.lead); camAt(q, look); }
+        else camAt(q, tgt); };
       const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && (E.cams[name.toLowerCase()] || (name === 'WIDE2' && E.cams.wide && { ...E.cams.wide, p: [-E.cams.wide.p[0], E.cams.wide.p[1], E.cams.wide.p[2]] }))) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-17, 9.2, -11.5], l: [3, 3.2, 8], fov: 60 } : { p: [17, 9, 13.2], l: [-2, 3.4, -6.5], fov: 62 }) : null);
       const SEATED = (a) => !!a._sit;
       const mvs = (MOVES[p.loc] || []).map(m => ({ ...m, a: A[m.who] })).filter(m => m.a);
@@ -162,12 +169,26 @@ export function installStage(c) {
           const mv = crowdLine ? [2, 3, 1, 4][Math.floor(T * 7 + i) % 4] : -1, key = ex + '#' + mv; if (a._fk !== key) { a._fk = key; a.setFace(ex, mv); } });
         extras.forEach((a, i) => { idle(a, T + i); if (SEATED(a)) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); });
         const k = Math.min(1, t / 5), kp = Math.min(1, t / 4); camera.fov = 40;
-        if (p.cam === 'WIDE' || p.cam === 'WIDE2') { const c = preset(p.cam); const q = c.p; camera.fov = c.fov || 52; camAt(V3(lerp(q[0], q[0] * 0.96, k), q[1], lerp(q[2], q[2] * 0.96, k)), V3(...c.l)); }
+        if (p.cam === 'WIDE' || p.cam === 'WIDE2') { const c = preset(p.cam); const q = c.p; const e = k * k * (3 - 2 * k); camera.fov = (c.fov || 52) * 0.9; camAt(V3(lerp(q[0], q[0] * 0.95, e), q[1], lerp(q[2], q[2] * 0.95, e)), V3(...c.l)); }
         else if (w1) { const h = head(w1); const fwd = V3(Math.sin(w1.root.rotation.y), 0, Math.cos(w1.root.rotation.y)); const right = V3(fwd.z, 0, -fwd.x);
-          if (p.cam === 'CU' || p.cam === 'MED' || p.cam === 'LOW') { const RS = { GRD: 0.55, COR: 0.7, BED: 0.6 }[p.loc] || 1; const d = (p.cam === 'CU' ? lerp(8.6, 5.9, kp) : lerp(15, 10.5, kp)) * RS; camera.fov = p.cam === 'CU' ? 30 : 34; const hs = [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) + Math.floor(c.capT0() / 3) * 7, sd = (hs & 1) ? 1 : -1, ang = [0.28, 0.5, 0.12, 0.7][(hs >> 1) & 3]; const pos = p.loc === 'LBF' ? h.clone().addScaledVector(right, -d * 0.85).addScaledVector(fwd, d * 0.2) : (p.loc === 'CLS' && w1._sit) ? h.clone().addScaledVector(fwd, d * 0.85).addScaledVector(right, sd * d * 0.5) : h.clone().addScaledVector(fwd, d * (1 - ang * 0.35)).addScaledVector(right, sd * d * ang); pos.y += p.cam === 'LOW' ? -2.2 : [0.3, -0.5, 1.0, 0.1][(hs >> 3) & 3]; place(pos, h.clone().add(V3(0, p.cam === 'CU' ? -0.65 : -1.2, 0)), camera.fov, [w1]); }
-          else if (p.cam === 'TRACK') { const a = t * 0.25; const pos = h.clone().add(V3(Math.sin(a + w1.root.rotation.y) * 9, 0.5, Math.cos(a + w1.root.rotation.y) * 9)); camera.fov = 34; place(pos, h, 34, [w1]); }
+          if (p.cam === 'CU' || p.cam === 'MED' || p.cam === 'LOW') {
+            const RS = { GRD: 0.6, COR: 0.75, BED: 0.65 }[p.loc] || 1, cu = p.cam === 'CU';
+            // fixed screen side per character (180-degree rule): the same person is always filmed from the same side
+            const sd = ({ tin: 1, bo: -1, mai: -1, hung: 1, thuthu: -1, colan: 1, bactu: -1, cao: 1 })[p.w1] || 1;
+            // angle by intent: tense lines get a low, long lens; thoughtful or sad ones a slightly high angle; otherwise a 3/4 at eye level
+            const ex = (cur && SPK2ID[cur.spk] === p.w1 && cur.expr) || 'neutral';
+            const tense = ['angry', 'suspicious', 'determined', 'shout', 'cunning', 'smirk'].includes(ex), soft = ['sad', 'cry', 'thinking', 'embarrassed', 'scared'].includes(ex);
+            if (!shotMood) shotMood = { tense: p.cam === 'LOW' || tense, soft };   // decided once per shot, never changes mid-shot
+            const u = Math.min(1, t / 5), ease = u * u * (3 - 2 * u);
+            const d = (cu ? lerp(10.2, 9.0, ease) : lerp(15.5, 13.6, ease)) * RS; const fv = cu ? (shotMood.tense ? 23 : 26) : (shotMood.tense ? 28 : 31);
+            const ang = cu ? 0.5 : 0.68;   // radians off the face: a true three-quarter view
+            const dir = fwd.clone().multiplyScalar(Math.cos(ang)).addScaledVector(right, sd * Math.sin(ang));
+            const pos = p.loc === 'LBF' ? h.clone().addScaledVector(right, -d * 0.85).addScaledVector(fwd, d * 0.35) : h.clone().addScaledVector(dir, d);
+            pos.y += shotMood.tense ? -1.3 : shotMood.soft ? 1.1 : 0.15;
+            camera.fov = fv; place(pos, h.clone().add(V3(0, -0.1, 0)), fv, [w1], { third: cu ? 0.13 : 0.17, lead: cu ? 0.1 : 0.07, fwd }); }
+          else if (p.cam === 'TRACK') { const a = 0.55 + t * 0.07, sd = p.w1 === 'bo' || p.w1 === 'mai' ? -1 : 1; const pos = h.clone().add(V3(Math.sin(sd * a + w1.root.rotation.y) * 12, 0.2, Math.cos(sd * a + w1.root.rotation.y) * 12)); camera.fov = 30; place(pos, h, 30, [w1], { third: 0.15, lead: 0.07, fwd }); }
           else if ((p.cam === 'OTS' || p.cam === 'TWO') && w2) { const h2 = head(w2); const dir = h.clone().sub(h2); dir.y = 0; dir.normalize(); const rt = V3(dir.z, 0, -dir.x);
-            if (p.cam === 'OTS') { const pos = h2.clone().addScaledVector(dir, -3.8).addScaledVector(rt, 2.5); pos.y += 1.0; place(pos, h.clone().add(V3(0, -0.3, 0)), 34, [w1, w2]); }
+            if (p.cam === 'OTS') { const pos = h2.clone().addScaledVector(dir, -5.2).addScaledVector(rt, 2.7); pos.y += 0.5; place(pos, h.clone().add(V3(0, -0.2, 0)), 28, [w1, w2], { third: 0.14, lead: 0.05, fwd }); }
             else { const mid = h.clone().add(h2).multiplyScalar(0.5); const dist = lerp(16, 12, kp) * ({ GRD: 0.6, COR: 0.7, BED: 0.6 }[p.loc] || 1); const pos = p.loc === 'COR' ? mid.clone().add(V3(-9, 0.8, 5.5)) : mid.clone().addScaledVector(rt, dist); pos.y += 0.6; place(pos, mid, 36, [w1, w2]); } }
         }
         // declutter: hide background extras that stand between the lens and the subject (no popping on named actors)
@@ -175,7 +196,7 @@ export function installStage(c) {
           for (const e of extras) { const ex = e.root.position.x, ez = e.root.position.z; const u = ((ex - cp.x) * dx + (ez - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - ex, cp.z + dz * u - ez); e.root.visible = (t < 0.04 || e.root.visible) && !(u > -0.1 && u < 1.05 && lat < 3.2) && Math.hypot(ex - cp.x, ez - cp.z) > 2.5; } }
         if (E.deskGroups && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && w1) { const cp = camera.position, tp = head(w1), dx = tp.x - cp.x, dz = tp.z - cp.z, L = dx * dx + dz * dz || 1; const named = Object.values(A);
           for (const g of E.deskGroups) { const gx = g.position.x, gz = g.position.z; const own = named.some(a => Math.abs(a.root.position.x - gx) < 1.5 && Math.abs(a.root.position.z - (gz + E.seatDz)) < 2); const u = ((gx - cp.x) * dx + (gz - cp.z) * dz) / L; const lat = Math.hypot(cp.x + dx * u - gx, cp.z + dz * u - gz); g.visible = own || (t < 0.04 || g.visible) && !((u > -0.1 && u < 1.0 && lat < 2.0 && cp.y < 9) || Math.hypot(gx - cp.x, gz + 1 - cp.z) < 3.4)   ; } }
-        if (E.trolley && p.loc === 'LBF' && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && Math.hypot(camera.position.x - 22, camera.position.z - 12) < 8) E.trolley.visible = false;   // cloth never fills the lens in close shots
+        if (E.trolley && p.loc === 'LBF' && p.cam !== 'WIDE' && p.cam !== 'WIDE2' && Math.hypot(camera.position.x - 22, camera.position.z - 12) < 15) E.trolley.visible = false;   // cloth never fills the lens in close shots
         // handheld feel + focus on the subject (shallow depth of field for close shots)
         if (p.cam !== 'WIDE' && p.cam !== 'WIDE2') { const sw = 0   /* handheld sway off: it made thin lines shimmer */ * 0.035 * (p.cam === 'CU' ? 1 : 0.6); camera.position.x += Math.sin(T * 1.3) * sw; camera.position.y += Math.sin(T * 1.7 + 1) * sw; camera.updateMatrixWorld(); }
         const pst = c.getPost(); if (pst && pst.bokeh && (w1 || p.cam === 'WIDE')) { const f = (w1 ? head(w1) : V3(0, 5, 0)).distanceTo(camera.position); pst.bokeh.uniforms['focus'].value = f; }
@@ -196,10 +217,10 @@ export function installStage(c) {
       else { const cl = new THREE.Mesh(new RoundedPlane(), new THREE.MeshStandardMaterial({ color: '#8A7BE8', side: THREE.DoubleSide })); cl.position.y = 0.15; g.add(cl); const bg = new THREE.Mesh(new THREE.BoxGeometry(9, 0.3, 6), new THREE.MeshStandardMaterial({ color: '#D7E3F4' })); bg.position.y = -0.15; g.add(bg); }
       return (t) => { g.rotation.y = t * 0.6; camera.fov = 30; camAt(V3(0, lerp(5.5, 4.5, Math.min(1, t / 4)), lerp(13, 10, Math.min(1, t / 4))), V3(0, 1.6, 0)); c.setFx(name === 'foxtail' ? [{ type: 'burst', t0: 0.3, t1: 1.1, x: 0.5, y: 0.35, text: '!', size: 0.2 }] : [{ type: 'sparkle', t0: 0, t1: 9, x: 0.5, y: 0.45 }]); }; } };
     const spec = CARDS[name]; if (!spec) return null;
-    return { env: ['ins', 'noon'], fov: 28, async setup(E) { const tex = drawCard(spec); const card = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })); card.position.set(0, 0, 0); card.rotation.x = -0.1; scene.add(card);
+    return { env: ['ins', 'noon'], fov: 28, async setup(E) { const tex = drawCard(spec); const card = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshBasicMaterial({ map: tex, color: '#D4D8E0' })); card.position.set(0, 0, 0); card.rotation.x = -0.1; scene.add(card);
       const edge = new THREE.Mesh(new THREE.BoxGeometry(12.3, 9.3, 0.2), new THREE.MeshStandardMaterial({ color: '#2A3A66' })); edge.position.z = -0.14; edge.rotation.x = -0.1; scene.add(edge);
       return (t) => { const k = Math.min(1, t / 5); camera.fov = 30; camAt(V3(lerp(-1.5, 0.5, k), lerp(1.2, 0.2, k), lerp(26, 19, k)), V3(0, 0, 0));
-        const fx = []; for (const r of spec.rings || []) fx.push({ type: 'clue', t0: r.t0, t1: 99, x: 0.5 + (r.u - 0.5) * 0.9, y: 0.5 + (r.v - 0.5) * 0.9, r: r.r * 0.8, label: r.label }); if ((spec.rings || []).length) fx.push({ type: 'sparkle', t0: 0.6, t1: 99, x: 0.5, y: 0.5, spread: 0.7 }); c.setFx(fx); }; } };
+        const fx = []; for (const r of (spec.rows ? [] : spec.rings || [])) fx.push({ type: 'clue', t0: r.t0, t1: 99, x: 0.5 + (r.u - 0.5) * 0.9, y: 0.5 + (r.v - 0.5) * 0.9, r: r.r * 0.8, label: r.label }); if ((spec.rings || []).length && !spec.rows) fx.push({ type: 'sparkle', t0: 0.6, t1: 99, x: 0.5, y: 0.5, spread: 0.7 }); c.setFx(fx); }; } };
   }
   function RoundedPlane() { const s = new THREE.Shape(); s.moveTo(-4, 0); s.quadraticCurveTo(0, 3.5, 4, 0.6); s.quadraticCurveTo(1.5, -0.4, 0.3, -2.4); s.quadraticCurveTo(-1.5, -0.4, -4, 0); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; }
   return { dyn, envInterior, envIns };
