@@ -73,6 +73,6 @@ export function addOutline(root) {
     vertexShader: 'uniform float px, maxW, H; void main(){ vec3 p = (modelViewMatrix * vec4(position, 1.0)).xyz; float w = min(maxW, -p.z * px * 2.0 / (H * projectionMatrix[1][1])); p += normalize(normalMatrix * normal) * w; gl_Position = projectionMatrix * vec4(p, 1.0); }',
     fragmentShader: 'uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }',
   });
-  const meshes = []; root.traverse(o => { if (o.isMesh && !o.material.transparent && !['PlaneGeometry', 'BoxGeometry', 'CylinderGeometry'].includes(o.geometry.constructor.name)) meshes.push(o); });
+  const meshes = []; root.traverse(o => { if (o.isMesh && !o.material.transparent && !['PlaneGeometry', 'BoxGeometry', 'CylinderGeometry', 'TorusGeometry'].includes(o.geometry.constructor.name)) meshes.push(o); });
   for (const m of meshes) { const hull = new THREE.Mesh(m.geometry, hullMat); hull.userData.outline = true; m.add(hull); }
 }

@@ -4,10 +4,13 @@
     "shirt": "#EEEBE1",
     "pants": "#1F2F5C",
     "hair": "#1E2433",
-    "hairStyle": "mop",
+    "hairStyle": "side",
     "shoe": "#F2F2EE",
     "bag": true,
-    "uniform": true
+    "uniform": true,
+    "outfit": "jacket",
+    "outfitColor": "#2F4A7A",
+    "trim": "#3FB8C4"
   },
   "friend": {
     "skin": "#E8B88C",
@@ -36,10 +39,13 @@
     "shirt": "#EEEBE1",
     "pants": "#1F2F5C",
     "hair": "#1E2433",
-    "hairStyle": "mop",
+    "hairStyle": "side",
     "shoe": "#F2F2EE",
     "bag": true,
-    "uniform": true
+    "uniform": true,
+    "outfit": "jacket",
+    "outfitColor": "#2F4A7A",
+    "trim": "#3FB8C4"
   },
   "bo": {
     "skin": "#E8B88C",
@@ -49,37 +55,47 @@
     "hairStyle": "cap",
     "capColor": "#2F6BD8",
     "shoe": "#F2F2EE",
-    "uniform": true
+    "uniform": true,
+    "outfit": "vest",
+    "outfitColor": "#C9772E",
+    "trim": "#F2E3C2"
   },
   "mai": {
     "skin": "#F3CFAE",
     "shirt": "#EEEBE1",
     "pants": "#25346A",
     "hair": "#2A1E36",
-    "hairStyle": "bun",
+    "hairStyle": "pony",
     "shoe": "#F2F2EE",
-    "uniform": true
+    "uniform": true,
+    "skirt": "#25346A",
+    "scarf": true,
+    "badge": "#E8B630"
   },
   "hung": {
     "skin": "#EDC39B",
     "shirt": "#EEEBE1",
     "pants": "#1B2A52",
     "hair": "#141A2B",
-    "hairStyle": "mop",
+    "hairStyle": "spiky",
     "shoe": "#F2F2EE",
-    "uniform": true
+    "uniform": true,
+    "outfit": "sport",
+    "outfitColor": "#A93B3B",
+    "trim": "#F4F1E8"
   },
   "thuthu": {
     "skin": "#D9A77E",
-    "stripes": [
-      "#F2F5FA",
-      "#4F6FA8"
-    ],
     "pants": "#3E4660",
     "hair": "#C9CFDA",
     "hairStyle": "beret",
     "capColor": "#3A4A7A",
-    "shoe": "#2F3548"
+    "shoe": "#2F3548",
+    "outfit": "cardigan",
+    "outfitColor": "#7A5C8E",
+    "trim": "#F2E3C2",
+    "glasses": "#5A3A2A",
+    "shirt": "#F4F1E8"
   },
   "colan": {
     "skin": "#EBC29C",
@@ -87,7 +103,10 @@
     "pants": "#2B3550",
     "hair": "#1C1B26",
     "hairStyle": "bun",
-    "shoe": "#2F3548"
+    "shoe": "#2F3548",
+    "outfit": "aodai",
+    "outfitColor": "#4E86A6",
+    "trim": "#F6E7B0"
   },
   "cao": {
     "skin": "#C9B5A6",
@@ -105,6 +124,10 @@
     "hair": "#8A8F98",
     "hairStyle": "cap",
     "capColor": "#2F4A63",
-    "shoe": "#232A33"
+    "shoe": "#232A33",
+    "outfit": "guard",
+    "outfitColor": "#35607A",
+    "trim": "#E8B630",
+    "moustache": "#8A8F98"
   }
 }

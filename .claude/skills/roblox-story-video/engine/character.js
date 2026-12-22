@@ -234,6 +234,36 @@ function miniHand(parent, skin) {   // C-shaped clip hand
   c.rotation.set(0, Math.PI / 2, -Math.PI / 4);
 }
 
+// painted outfit layers over the shirt / uniform (flat ink style): 'jacket' | 'vest' | 'sport' | 'cardigan' | 'aodai' | 'guard'
+function outfitDecal(kind, col, trim) {
+  const k = `o${kind}${col}${trim}`; if (uniformTexCache[k]) return uniformTexCache[k];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 380; const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
+  const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = '#1B1B1F'; g.lineWidth = 6; g.stroke(); };
+  const line = (x0, y0, x1, y1, w, col2) => { g.strokeStyle = col2; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  if (kind === 'jacket' || kind === 'sport' || kind === 'cardigan') {
+    for (const m of [0, 1]) { const X = (x) => (m ? 256 - x : x); poly([[X(8), 4], [X(72), 4], [X(104), 130], [X(100), 374], [X(8), 374]], col); line(X(26), 270, X(78), 250, 6, '#1B1B1F');
+      if (kind === 'sport') { line(X(34), 20, X(34), 360, 12, trim); line(X(54), 20, X(54), 360, 6, trim); }
+      if (kind === 'jacket') { line(X(72), 12, X(104), 132, 12, trim); line(X(86), 6, X(92), 110, 4, '#F3F1E8'); }
+      if (kind === 'cardigan') for (const y of [200, 260, 320]) { g.fillStyle = trim; g.beginPath(); g.arc(X(90), y, 7, 0, 7); g.fill(); } }
+  } else if (kind === 'vest') {
+    poly([[30, 6], [78, 6], [128, 150], [178, 6], [226, 6], [232, 372], [24, 372]], col);
+    for (let y = 185; y < 360; y += 34) line(34, y, 222, y, 4, 'rgba(255,255,255,0.18)');
+    line(40, 350, 216, 350, 14, trim);
+  } else if (kind === 'aodai') {
+    poly([[40, 4], [216, 4], [222, 374], [34, 374]], col);
+    line(128, 0, 196, 80, 6, '#1B1B1F'); line(100, 8, 156, 8, 16, trim);
+    for (const [x, y] of [[70, 250], [96, 300], [66, 340], [180, 210]]) { g.fillStyle = trim; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(x + Math.cos(i * 1.26) * 12, y + Math.sin(i * 1.26) * 12, 8, 0, 7); g.fill(); } }
+  } else if (kind === 'guard') {
+    line(128, 0, 128, 374, 5, '#1B1B1F'); for (const x of [34, 160]) { poly([[x, 120], [x + 62, 120], [x + 62, 186], [x, 186]], col); }
+    g.fillStyle = trim; g.strokeStyle = '#1B1B1F'; g.lineWidth = 4; g.beginPath(); g.arc(192, 88, 18, 0, 7); g.fill(); g.stroke(); line(20, 340, 236, 340, 34, '#1B1B1F'); poly([[108, 322], [148, 322], [148, 358], [108, 358]], trim);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (uniformTexCache[k] = t);
+}
+function flatDecal(tex, w, h, y, z, order, parent) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3 - order, polygonOffsetUnits: -3 - order, depthWrite: false }));
+  m.position.set(0, y, z); m.renderOrder = order; parent.add(m); return m;
+}
+
 // ---------- Avatar ----------
 // style: {skin, shirt, shirtTex, pants, shoe, hair, hairStyle:'mop'|'cap'|'bun'|'none', capColor, coat:true, bag:true}
 export function makeAvatar(style = {}) {
@@ -279,6 +309,9 @@ export function makeAvatar(style = {}) {
       if (s.scarf) part(rbox(1.3, 0.22, MINIFIG ? 0.92 : 1.0, 0.1), mat('#C93A32', { roughness: 0.8 }), 0, 0.97, MINIFIG ? 0.0 : 0.03, torso);
     }
   }
+  if (MINIFIG && s.outfit) flatDecal(outfitDecal(s.outfit, s.outfitColor || '#2C3E6B', s.trim || '#E8C547'), 1.36, 1.94, -0.02, 0.452, 2, torso);
+  if (MINIFIG && s.badge) { const b = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), mat(s.badge, { roughness: 0.3 })); b.position.set(0.36, 0.42, 0.47); b.renderOrder = 3; torso.add(b); }
+  if (MINIFIG && s.skirt) { const sk = part(new THREE.CylinderGeometry(0.6, 0.86, 0.72, 4, 1), plastic(s.skirt), 0, 1.86, 0.0, body); sk.rotation.y = Math.PI / 4; sk.scale.set(1.42, 1, 0.82); sk.geometry = sk.geometry; }
   // Arms (pivot at shoulder)
   const arms = [];
   for (const side of [-1, 1]) {
@@ -287,7 +320,7 @@ export function makeAvatar(style = {}) {
     // upper arm (shoulder pivot) + forearm (elbow pivot at y = -0.92) so the elbow can bend
     const ew = s.coat ? 0.8 : s.uniform ? 0.6 : 0.56;
     if (MINIFIG) {
-      const sc = plastic(s.shirt);
+      const sc = plastic(['jacket', 'sport', 'cardigan', 'aodai'].includes(s.outfit) ? (s.outfitColor || '#2C3E6B') : s.shirt);
       part(new THREE.SphereGeometry(0.27, 16, 12), sc, 0, 0, 0, arm);
       part(new THREE.CylinderGeometry(0.26, 0.24, 0.94, 16), sc, 0, -0.46, 0, arm);
       const fore = new THREE.Group(); fore.position.set(0, -0.92, 0); arm.add(fore); arm.userData.fore = fore;
@@ -335,9 +368,26 @@ export function makeAvatar(style = {}) {
     part(rbox(1.34, 0.34, 1.34, 0.16), hairMat, 0, 0.6, 0, head);
     part(new THREE.SphereGeometry(0.38, 20, 14), hairMat, 0, 0.95, -0.3, head);
     part(rbox(1.34, 0.8, 0.3, 0.12), hairMat, 0, 0.25, -0.52, head);
+  } else if (s.hairStyle === 'side') {   // side-swept fringe
+    part(rbox(1.4, 0.4, 1.4, 0.18), hairMat, 0, 0.6, -0.02, head); part(rbox(1.36, 0.86, 0.36, 0.14), hairMat, 0, 0.22, -0.52, head);
+    const f = part(rbox(1.0, 0.3, 0.34, 0.13), hairMat, -0.16, 0.5, 0.5, head); f.rotation.z = 0.24;
+    const t = part(rbox(0.5, 0.24, 0.5, 0.11), hairMat, 0.3, 0.84, 0.1, head); t.rotation.z = -0.35;
+    for (const sx of [-1, 1]) part(rbox(0.24, 0.55, 0.9, 0.1), hairMat, sx * 0.62, 0.3, -0.08, head);
+  } else if (s.hairStyle === 'spiky') {
+    part(rbox(1.36, 0.36, 1.36, 0.14), hairMat, 0, 0.58, -0.02, head); part(rbox(1.34, 0.72, 0.32, 0.12), hairMat, 0, 0.28, -0.52, head);
+    for (const [x, z, h] of [[-0.42, 0.3, 0.46], [0, 0.38, 0.62], [0.42, 0.3, 0.46], [-0.25, -0.2, 0.5], [0.25, -0.2, 0.5]]) { const c = part(new THREE.ConeGeometry(0.24, h, 8), hairMat, x, 0.72 + h / 2, z, head); c.rotation.z = -x * 0.6; c.rotation.x = z * 0.4; }
+  } else if (s.hairStyle === 'pony') {
+    part(rbox(1.4, 0.4, 1.4, 0.18), hairMat, 0, 0.6, -0.02, head); part(rbox(1.36, 0.95, 0.34, 0.14), hairMat, 0, 0.18, -0.52, head);
+    const f = part(rbox(1.2, 0.22, 0.3, 0.1), hairMat, 0.04, 0.52, 0.52, head); f.rotation.z = -0.08;
+    for (const sx of [-1, 1]) part(rbox(0.22, 0.95, 0.5, 0.1), hairMat, sx * 0.63, 0.06, -0.12, head);
+    const p = part(rbox(0.46, 1.1, 0.42, 0.2), hairMat, 0, 0.1, -0.98, head); p.rotation.x = 0.4;
+    part(rbox(0.5, 0.18, 0.3, 0.08), mat(s.clip || '#D94A55', { roughness: 0.4 }), 0, 0.66, -0.74, head);
   } else if (s.hairStyle === 'beret') {
     const b = part(new THREE.CylinderGeometry(0.78, 0.72, 0.22, 28), mat(s.capColor || '#2b2b33', { roughness: 0.85 }), 0.08, 0.66, 0, head); b.rotation.z = -0.12;
   }
+
+  if (MINIFIG && s.glasses) { const gm = mat(s.glasses, { roughness: 0.3 }); for (const sx of [-1, 1]) { const r = part(new THREE.TorusGeometry(0.17, 0.028, 8, 28), gm, sx * 0.21, 0.08, HEAD_R + 0.035, head); r.rotation.y = sx * 0.3; } part(new THREE.BoxGeometry(0.12, 0.035, 0.03), gm, 0, 0.1, HEAD_R + 0.06, head); }
+  if (MINIFIG && s.moustache) for (const sx of [-1, 1]) { const m = part(rbox(0.24, 0.08, 0.08, 0.035), mat(s.moustache, { roughness: 0.8 }), sx * 0.12, -0.2, HEAD_R + 0.02, head); m.rotation.z = -sx * 0.22; }
 
   const api = {
     root, body, head, torso, arms, legs, face, faceMat,

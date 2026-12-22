@@ -1,7 +1,7 @@
 #!/bin/bash
 # Render every shot (2 in parallel, skips shots whose mp4 exists), join, add mix_final.wav -> <project>/<name>.mp4
 # Re-render a shot: delete <project>/out/shots/<KEY>.mp4 and run again.
-# JOBS=4 RENDER_ARGS="pr=1 ao=0" is ~4x faster on software GL with no visible difference.
+# JOBS=4 RENDER_ARGS="pr=1.5 ao=0" (MSAA is on by default) keeps lines steady; pr=1 is 2x faster but shimmers more.
 . "$(dirname "$0")/env.sh"; P="$(cd "$1" && pwd)"; NAME="${2:-$(basename "$P")}"; mkdir -p "$P/out/shots"; export P; export RENDER_ARGS; export FPS="${FPS:-30}"   # FPS=60 for 60 fps output (renders 2x frames)
 one() { key=$1; id=$2; page=$3; sub=$4; t0=$5; dur=$6; tod=$7; d="$P/out/shots/${key}_frames"
   [ -f "$P/out/shots/$key.mp4" ] && return
