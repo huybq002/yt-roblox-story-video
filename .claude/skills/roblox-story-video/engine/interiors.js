@@ -29,6 +29,10 @@ function boardTex(lines, { bg = '#DDE6F2', fg = '#2A3A66', title = '', w = 768, 
   return canvasTex(w, h, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = '#2F5FB8'; g.fillRect(0, 0, W, 78); g.fillStyle = '#fff'; g.font = `800 46px ${FONT}`; g.textBaseline = 'middle'; g.fillText(title, 28, 40);
     g.fillStyle = fg; g.font = `600 34px ${FONT}`; lines.forEach((l, i) => g.fillText(l, 28, 130 + i * 56)); });
 }
+
+// shared wall poster / banner helpers
+export function posterTexture(col, k) { return canvasTex(128, 168, (g) => { g.fillStyle = '#FBFAF4'; g.fillRect(0, 0, 128, 168); g.fillStyle = col; g.fillRect(8, 8, 112, 44); g.fillStyle = '#FFF'; g.fillRect(20, 22, 88, 8); g.fillStyle = col + '99'; if (k % 2) { g.beginPath(); g.arc(64, 98, 30, 0, 7); g.fill(); } else g.fillRect(24, 64, 80, 66); g.fillStyle = '#9AA0AD'; for (let q = 0; q < 3; q++) g.fillRect(16, 138 + q * 8, 96 - q * 14, 3); }); }
+function wallPosters(add, group, n, x0, dx, y, z, ry, sx = 2.6, sy = 3.4) { const cols = ['#F2A33A', '#4AA3DF', '#7BC67B', '#E8657A', '#9B7EDC', '#F5D547']; for (let i = 0; i < n; i++) { const p = add(new THREE.PlaneGeometry(sx, sy), new THREE.MeshStandardMaterial({ map: posterTexture(cols[i % 6], i), roughness: 0.9 }), x0 + i * dx, y, z, group, false); p.rotation.y = ry; } }
 export function buildCorridor({ scene }) {
   const r = room(scene, 90, 16, 11.5, { floor: '#D6CFC1', wall: '#EDE9DC', band: '#8FB0BC' }); const { add, group } = r;
   const lockM = ['#4B6FC8', '#35A0C9', '#5F8FD4', '#3E9E9A']; for (let i = 0; i < 24; i++) add(new THREE.BoxGeometry(3.0, 6.3, 1.4), M({ color: '#808B94', metalness: 0.35, roughness: 0.55 }), -40 + i * 3.4, 3.15, -8 + 0.7);
@@ -52,6 +56,8 @@ export function buildLibrary({ scene }) {
   const shelf = (x, z, ry, len = 14) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
     add(new THREE.BoxGeometry(len, 7, 2.6), M({ color: '#8A6842' }), 0, 3.5, 0, g); for (let y = 0; y < 4; y++) { let xx = -len / 2 + 0.5; while (xx < len / 2 - 0.5) { const w = 0.35 + R() * 0.4, h = 1.0 + R() * 0.5; add(new THREE.BoxGeometry(w, h, 1.9), M({ color: bk[Math.floor(R() * bk.length)] }), xx + w / 2, 0.4 + y * 1.65 + h / 2, 0.75, g, false); xx += w + 0.04; } } };
   for (let i = 0; i < 3; i++) shelf(-10 + i * 16, -16.5, 0);
+  wallPosters(add, group, 8, -22, 6.4, 8.4, 18 - 0.14, Math.PI, 3.2, 4.2);
+  for (let i = 0; i < 4; i++) { const p = add(new THREE.PlaneGeometry(3.2, 4.2), new THREE.MeshStandardMaterial({ map: posterTexture(['#4AA3DF', '#7BC67B', '#F2A33A', '#9B7EDC'][i], i + 1), roughness: 0.9 }), 28 - 0.14, 8.4, -9 + i * 6, group, false); p.rotation.y = -Math.PI / 2; }
   // reading tables
   for (const [x, z] of [[-14, 6], [-2, 8], [10, 4]]) { add(new RoundedBoxGeometry(10, 0.25, 4.2, 2, 0.06), M({ color: '#C99B63' }), x, 2.8, z); for (const sx of [-4.4, 4.4]) for (const sz of [-1.8, 1.8]) add(new THREE.BoxGeometry(0.3, 2.7, 0.3), M({ color: '#3C4248' }), x + sx, 1.35, z + sz, group, false); }
   // librarian counter
@@ -68,6 +74,7 @@ export function buildLibrary({ scene }) {
 export function buildGuardRoom({ scene }) {
   const r = room(scene, 28, 22, 11.5, { floor: '#CFC8B8', wall: '#EDE9DC', band: '#8FB0BC' }); const { add, group } = r;
   add(new RoundedBoxGeometry(12, 0.25, 4.4, 2, 0.06), M({ color: '#C99B63' }), 0, 2.8, -4); for (const sx of [-5.6, 5.6]) add(new THREE.BoxGeometry(0.4, 2.7, 4), M({ color: '#8A6842' }), sx, 1.35, -4, group, false);
+  wallPosters(add, group, 3, -9, 4.5, 8.6, 11 - 0.14, Math.PI, 2.6, 3.4); wallPosters(add, group, 1, 14 - 0.14, 0, 8.4, 0, -Math.PI / 2, 2.4, 3.1);
   // key rack on the wall: rows of hooks with keys
   add(new THREE.BoxGeometry(10, 6, 0.4), M({ color: '#8A6842' }), 0, 6.8, -10.8, group, false);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) add(new THREE.BoxGeometry(0.35, 1, 0.2), M({ color: '#D9B44A', metalness: 0.6 }), -4 + j * 1.35, 8.5 - i * 1.4, -10.5, group, false);
