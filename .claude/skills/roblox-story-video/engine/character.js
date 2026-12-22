@@ -214,10 +214,32 @@ function part(geo, material, x, y, z, parent) {
   const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 
+// ---------- Minifig (toy-brick figure) pieces ----------
+// default for the anime look; &char=r6 keeps the old avatar
+const MINIFIG = (() => { const q = new URLSearchParams(globalThis.location?.search || ''); return q.get('char') !== 'r6' && q.get('look') === 'anime'; })();
+const plastic = (color) => mat(color, { roughness: 0.32 });
+function miniTorsoGeo() {   // trapezoid: narrow shoulders, wide waist
+  const sh = new THREE.Shape(); sh.moveTo(-0.84, -0.95); sh.lineTo(0.84, -0.95); sh.lineTo(0.66, 0.99); sh.lineTo(-0.66, 0.99); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.8, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }); g.translate(0, 0, -0.4); return g;
+}
+function miniHeadGeo() {
+  const R = HEAD_R, H = 0.56, b = 0.14, p = [new THREE.Vector2(0, -H)];
+  for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * Math.PI / 10; p.push(new THREE.Vector2(R - b + Math.cos(a) * b, -H + b + Math.sin(a) * b)); }
+  for (let i = 0; i <= 5; i++) { const a = i * Math.PI / 10; p.push(new THREE.Vector2(R - b + Math.cos(a) * b, H - b + Math.sin(a) * b)); }
+  p.push(new THREE.Vector2(0, H)); return new THREE.LatheGeometry(p, 40);
+}
+function miniHand(parent, skin) {   // C-shaped clip hand
+  part(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 14), skin, 0, -0.9, 0, parent);
+  const c = part(new THREE.TorusGeometry(0.21, 0.11, 10, 24, Math.PI * 1.5), skin, 0, -1.18, 0, parent);
+  c.rotation.set(0, Math.PI / 2, -Math.PI / 4);
+}
+
 // ---------- Avatar ----------
 // style: {skin, shirt, shirtTex, pants, shoe, hair, hairStyle:'mop'|'cap'|'bun'|'none', capColor, coat:true, bag:true}
 export function makeAvatar(style = {}) {
   const s = { skin: '#E9BE95', shirt: '#D2382B', pants: '#22385C', shoe: '#ECEBE6', hair: '#3B2619', hairStyle: 'mop', ...style };
+  if (MINIFIG) s.skin = '#F7CD46';
+  if (MINIFIG && s.stripes) s.shirt = s.stripes[0];
   if (s.stripes && !s.shirtTex) s.shirtTex = stripeTex(...s.stripes);
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
@@ -225,8 +247,10 @@ export function makeAvatar(style = {}) {
 
   // Legs (pivot at hip)
   const legs = [];
+  if (MINIFIG) part(rbox(1.68, 0.26, 0.8, 0.05), plastic(s.pants), 0, 2.02, 0, body);   // hip piece
   for (const side of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(side * 0.4, 2, 0); body.add(leg);
+    const leg = new THREE.Group(); leg.position.set(side * (MINIFIG ? 0.43 : 0.4), 2, 0); body.add(leg);
+    if (MINIFIG) { part(rbox(0.8, 1.66, 0.8, 0.06), plastic(s.pants), 0, -1.0, 0, leg); part(rbox(0.8, 0.34, 1.04, 0.06), plastic(s.pants), 0, -1.82, 0.12, leg); legs.push(leg); continue; }
     part(rbox(0.64, 1.72, 0.7, 0.26), mat(s.pants, { roughness: 0.85 }), 0, -0.86, 0, leg);
     part(rbox(0.7, 0.34, 1.0, 0.15), mat(s.shoe, { roughness: 0.6 }), 0, -1.83, 0.06, leg);
     part(rbox(0.72, 0.08, 1.02, 0.03), mat('#3a3a3f', { roughness: 0.9 }), 0, -1.97, 0.06, leg);
@@ -234,7 +258,7 @@ export function makeAvatar(style = {}) {
   }
   // Torso
   const torso = new THREE.Group(); torso.position.y = 3; body.add(torso);
-  if (s.coat) {
+  if (s.coat && !MINIFIG) {
     const front = raincoatFrontTex(s.shirt);
     const coatMats = [mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 })];
     const coatMesh = part(rbox(2.16, 2.36, 1.16, 0.16), coatMats[0], 0, -0.16, 0, torso);
@@ -247,22 +271,32 @@ export function makeAvatar(style = {}) {
     coatMesh.userData.coat = true;
   } else {
     const m = s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 });
-    part(rbox(1.55, 2.0, 0.88, 0.3), m, 0, 0, 0, torso);
+    part(MINIFIG ? miniTorsoGeo() : rbox(1.55, 2.0, 0.88, 0.3), MINIFIG ? plastic(s.shirt) : m, 0, 0, 0, torso);
     if (s.uniform) {   // school uniform: painted on (flat ink-line decal, no 3D collar/pocket)
       const key = 'u' + (s.scarf ? 1 : 0);
       if (!uniformTexCache[key]) uniformTexCache[key] = uniformDecal(!!s.scarf);
       const dec = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.9), new THREE.MeshBasicMaterial({ map: uniformTexCache[key], transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false, toneMapped: true }));
-      dec.position.set(0, -0.02, 0.452); dec.renderOrder = 1; torso.add(dec);
-      if (s.scarf) part(rbox(1.3, 0.22, 1.0, 0.1), mat('#C93A32', { roughness: 0.8 }), 0, 0.97, 0.03, torso);
+      dec.position.set(0, -0.02, MINIFIG ? 0.447 : 0.452); dec.renderOrder = 1; torso.add(dec);
+      if (s.scarf) part(rbox(1.3, 0.22, MINIFIG ? 0.92 : 1.0, 0.1), mat('#C93A32', { roughness: 0.8 }), 0, 0.97, MINIFIG ? 0.0 : 0.03, torso);
     }
   }
   // Arms (pivot at shoulder)
   const arms = [];
   for (const side of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(side * 0.98, 3.8, 0); body.add(arm);
+    const arm = new THREE.Group(); arm.position.set(side * (MINIFIG ? 0.94 : 0.98), MINIFIG ? 3.7 : 3.8, 0); body.add(arm);
     const sleeveCol = s.uniform ? mat(new THREE.Color(s.shirt).multiplyScalar(0.9).getStyle(), { roughness: 0.75 }) : s.coat ? mat(s.shirt, { clearcoat: 0.7, clearcoatRoughness: 0.25 }) : (s.shirtTex ? mat('#ffffff', { map: s.shirtTex, roughness: 0.75 }) : mat(s.shirt, { roughness: 0.75 }));
     // upper arm (shoulder pivot) + forearm (elbow pivot at y = -0.92) so the elbow can bend
     const ew = s.coat ? 0.8 : s.uniform ? 0.6 : 0.56;
+    if (MINIFIG) {
+      const sc = plastic(s.shirt);
+      part(new THREE.SphereGeometry(0.27, 16, 12), sc, 0, 0, 0, arm);
+      part(new THREE.CylinderGeometry(0.26, 0.24, 0.94, 16), sc, 0, -0.46, 0, arm);
+      const fore = new THREE.Group(); fore.position.set(0, -0.92, 0); arm.add(fore); arm.userData.fore = fore;
+      part(new THREE.SphereGeometry(0.24, 14, 10), sc, 0, 0, 0, fore);
+      part(new THREE.CylinderGeometry(0.24, 0.23, 0.8, 16), sc, 0, -0.4, 0, fore);
+      miniHand(fore, skin);
+      const hand = new THREE.Group(); hand.position.set(0, -1.1, 0); fore.add(hand); arm.userData.hand = hand; arms.push(arm); continue;
+    }
     part(new THREE.SphereGeometry(ew * 0.56, 14, 10), sleeveCol, 0, 0.02, 0, arm);   // shoulder ball hides the seam to the torso
     part(rbox(ew, 1.0, ew, 0.24), sleeveCol, 0, -0.46, 0, arm);
     const fore = new THREE.Group(); fore.position.set(0, -0.92, 0); arm.add(fore); arm.userData.fore = fore;
@@ -281,7 +315,8 @@ export function makeAvatar(style = {}) {
   // Head
   const head = new THREE.Group(); head.position.y = 4.68; body.add(head);
   part(rbox(0.7, 0.2, 0.7, 0.06), skin, 0, -0.62, 0, head); // neck
-  const headMesh = part(headGeometry(), skin, 0, 0, 0, head);
+  const headMesh = part(MINIFIG ? miniHeadGeo() : headGeometry(), skin, 0, 0, 0, head);
+  if (MINIFIG) part(new THREE.CylinderGeometry(0.36, 0.36, 0.2, 24), skin, 0, 0.65, 0, head);   // top stud
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTexture('neutral'), transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   const face = new THREE.Mesh(new THREE.CylinderGeometry(HEAD_R + 0.006, HEAD_R + 0.006, 0.9, 40, 1, true, -0.95, 1.9), faceMat);
   face.renderOrder = 2; head.add(face);
