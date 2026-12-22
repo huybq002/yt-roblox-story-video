@@ -8,7 +8,7 @@ import { buildCorridor, buildLibrary, buildGuardRoom, buildBedroom, buildGym, ca
 import { buildCity } from './city.js';
 import { ACT, gestureFor } from './actions.js';
 
-const BOUNDS = { CLS: [14, 10.4, 11], COR: [44, 7.2, 10.5], LIB: [27, 17, 10.5], LBF: [27, 17, 10.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10], EQP: [17, 10.2, 11.5] };
+const BOUNDS = { CLS: [18.5, 14.2, 11], COR: [44, 7.2, 10.5], LIB: [27, 17, 10.5], LBF: [27, 17, 10.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10], EQP: [17, 10.2, 11.5] };
 const SPK_LOOK = new Set(['Tín', 'Bơ', 'Mai', 'Hùng', 'Cô Thủ Thư', 'Cô Lan']);   // narration (Tín kể) and Con Cáo do not draw glances
 // scripted walks per location: who, line (start at that line's start + delay), from/to [x, z], dur seconds, optional final facing ry
 const MOVES = {
@@ -129,7 +129,7 @@ export function installStage(c) {
         const dmin = p.cam === "CU" ? (["GRD", "BED", "COR"].includes(p.loc) ? 6.4 : 4.8) : 6.4, cur0 = q.clone().sub(tgt); if (cur0.length() < dmin) { const q2 = tgt.clone().addScaledVector(cur0.normalize(), dmin); if (inside(q2)) q = q2; else { q = tgt.clone().add(V3(cur0.x, 0, cur0.z).normalize().multiplyScalar(dmin)); q.y = Math.max(q.y, tgt.y + 1.2); } }
         q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
         camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
-      const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && (E.cams[name.toLowerCase()] || (name === 'WIDE2' && E.cams.wide && { ...E.cams.wide, p: [-E.cams.wide.p[0], E.cams.wide.p[1], E.cams.wide.p[2]] }))) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-12.5, 8.6, -8.5], l: [3, 3.2, 6], fov: 60 } : { p: [12.5, 8.4, 9.6], l: [-2, 3.4, -5], fov: 62 }) : null);
+      const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && (E.cams[name.toLowerCase()] || (name === 'WIDE2' && E.cams.wide && { ...E.cams.wide, p: [-E.cams.wide.p[0], E.cams.wide.p[1], E.cams.wide.p[2]] }))) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-17, 9.2, -11.5], l: [3, 3.2, 8], fov: 60 } : { p: [17, 9, 13.2], l: [-2, 3.4, -6.5], fov: 62 }) : null);
       const SEATED = (a) => !!a._sit;
       const mvs = (MOVES[p.loc] || []).map(m => ({ ...m, a: A[m.who] })).filter(m => m.a);
       const lineT = (i) => { const L = c.spkLines().find(l => l.line === i); return L ? L.s : 0; };
@@ -154,6 +154,12 @@ export function installStage(c) {
         // keep standing named actors from interpenetrating: push overlapping pairs apart (from their fixed base positions, so it never accumulates)
         { const free = Object.entries(A).filter(([k, a]) => !a._sit && !mvs.some(m => m.who === k)); free.forEach(([k, a]) => { if (!a._base) a._base = [a.root.position.x, a.root.position.z]; });
           for (const [k, a] of free) { let px = 0, pz = 0; for (const [k2, b] of free) { if (a === b) continue; const dx = a._base[0] - b._base[0], dz = a._base[1] - b._base[1], d = Math.hypot(dx, dz) || 0.01; if (d < 3.6) { const f = (3.6 - d) / 2; px += dx / d * f; pz += dz / d * f; } } a.root.position.x = a._base[0] + px; a.root.position.z = a._base[1] + pz; } }
+        // extras react to the scene: mood from the current line's expression, personal blink rhythm, mouth moves on crowd lines
+        const MOOD = { scared: 'scared', surprised: 'surprised', shout: 'surprised', awe: 'awe', cry: 'sad', sad: 'sad', happy: 'happy', smirk: 'happy', suspicious: 'suspicious', thinking: 'thinking', determined: 'determined', embarrassed: 'embarrassed', angry: 'angry', cunning: 'suspicious', wink: 'happy' };
+        const mood = (cur && MOOD[cur.expr]) || null, crowdLine = cur && cur.spk === 'Cả lớp';
+        extras.forEach((a, i) => { const ph = (T * 0.9 + i * 1.7) % 4.2, blink = ph > 4.08, base = ['neutral', 'happy', 'neutral', 'thinking'][i % 4];
+          const ex = blink ? 'shut' : (mood && (i + Math.floor(T / 5)) % 3 !== 0 ? mood : base);
+          const mv = crowdLine ? [2, 3, 1, 4][Math.floor(T * 7 + i) % 4] : -1, key = ex + '#' + mv; if (a._fk !== key) { a._fk = key; a.setFace(ex, mv); } });
         extras.forEach((a, i) => { idle(a, T + i); if (SEATED(a)) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); });
         const k = Math.min(1, t / 5), kp = Math.min(1, t / 4); camera.fov = 40;
         if (p.cam === 'WIDE' || p.cam === 'WIDE2') { const c = preset(p.cam); const q = c.p; camera.fov = c.fov || 52; camAt(V3(lerp(q[0], q[0] * 0.96, k), q[1], lerp(q[2], q[2] * 0.96, k)), V3(...c.l)); }

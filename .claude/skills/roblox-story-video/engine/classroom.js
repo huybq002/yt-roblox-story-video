@@ -9,7 +9,7 @@ function canvasTex(w, h, draw, srgb = true) {
 // REAL-WORLD SCALE: 1 unit = 0.287 m (an R6 avatar is ~5.4 units = 1.55 m, a 13-year-old). Sizes follow EN 1729 size-mark 5 (age 11-14):
 // seat 0.43 m = 1.5 u, desk 0.71-0.8 m = ~2.9 u; room 8.6 x 6.3 m (~54 m2, Vietnamese standard 40-50+ m2), ceiling 3.3 m = 11.5 u, door 0.9 x 2.1 m, window 1.5 m tall, sill 0.9 m.
 // Seated avatars have root y = 0 (hips at 2.0 u sit on the 1.5 u seat). Colours = real materials: cream wall, pale-blue wainscot, beige tile, beech-wood desks, steel frames, green chalkboard, brown wood door.
-export const ROOM = { W: 30, D: 22, H: 11.5 };
+export const ROOM = { W: 40, D: 30, H: 11.5 };   // roomier than a minimum-standard class (~11 x 8.6 m) so shots breathe
 export const SEAT_DZ = 2.0;   // chair centre is this far behind the desk centre (+z)
 
 function boardTex() {
@@ -60,7 +60,7 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   for (const [bx, bz, bw, bd] of [[0, -D / 2 + 0.03, W, 0.2], [0, D / 2 - 0.03, W, 0.2], [W / 2 - 0.03, 0, 0.2, D]]) add(new THREE.BoxGeometry(bw, 0.35, bd), M({ color: '#6E8D99' }), bx, WB, bz, group, false);   // wainscot cap
   add(new THREE.BoxGeometry(W, 0.5, 0.25), M({ color: '#F5F3EC' }), 0, 0.25, -D / 2 + 0.12, group, false);  // skirting
   // left wall with four window openings (1.5 m wide x 1.5 m tall, sill 0.9 m)
-  const ow = 5.2, sill = 3.1, top = 8.4, openZ = [-7.6, -2.6, 2.4, 7.4];
+  const ow = 5.2, sill = 3.1, top = 8.4, openZ = [-10.5, -3.5, 3.5, 10.5];
   add(new THREE.BoxGeometry(1, sill, D + 2), bandM, -W / 2 - 0.5, sill / 2, 0); add(new THREE.BoxGeometry(1, H - top, D + 2), wallM, -W / 2 - 0.5, top + (H - top) / 2, 0);
   const edges = [-D / 2 - 1, ...openZ.flatMap(z => [z - ow / 2, z + ow / 2]), D / 2 + 1];
   for (let i = 0; i < edges.length; i += 2) { const a = edges[i], b = edges[i + 1]; add(new THREE.BoxGeometry(1, top - sill, b - a), wallM, -W / 2 - 0.5, (sill + top) / 2, (a + b) / 2); }
@@ -77,7 +77,7 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   add(new THREE.BoxGeometry(0.8, 0.3, 0.3), M({ color: '#D9B44A' }), 13.6, 0.2, D / 2 - 1.4, group, false);
   // ceiling with light panels (toggle: E.ceil.visible)
   const ceil = new THREE.Group(); group.add(ceil);
-  for (const fx of [-7.5, 7.5]) for (const fz of [-5, 5]) { const fan = new THREE.Group(); fan.position.set(fx, H - 0.6, fz); ceil.add(fan);
+  for (const fx of [-10, 10]) for (const fz of [-7.5, 7.5]) { const fan = new THREE.Group(); fan.position.set(fx, H - 0.6, fz); ceil.add(fan);
     add(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 8), M({ color: '#9AA0A6' }), 0, 0.4, 0, fan, false); add(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 12), M({ color: '#7E858C' }), 0, -0.1, 0, fan, false);
     for (let b = 0; b < 3; b++) { const bl = add(new THREE.BoxGeometry(3.4, 0.1, 0.7), M({ color: '#D8D3C4' }), 0, -0.1, 0, fan, false); bl.position.set(Math.cos(b * 2.094) * 1.9, -0.1, Math.sin(b * 2.094) * 1.9); bl.rotation.y = -b * 2.094; } }
   add(new THREE.BoxGeometry(W + 2, 0.8, D + 2), M({ color: '#F3F1EA' }), 0, H + 0.4, 0, ceil, false);
@@ -125,7 +125,7 @@ export function buildClassroom({ scene, rng, lit = 0, seed = 11 }) {
   add(new THREE.CylinderGeometry(0.8, 0.6, 1.8, 14), M({ color: '#B8683F' }), -12.2, 0.9, -D / 2 + 1.2); add(new THREE.SphereGeometry(1.3, 18, 12), M({ color: '#3E8A52' }), -12.2, 2.7, -D / 2 + 1.2);
 
   // student desks and chairs (4 columns x 4 rows), facing -z.  desk 0.6 x 0.45 m, top 2.9 u; chair seat 1.5 u
-  const xs = [-8.2, -2.7, 2.8, 8.3], zs = [-6.0, -1.6, 2.8, 7.2];
+  const xs = [-12, -4, 4, 12], zs = [-8.4, -2.8, 2.8, 8.4];
   const topM = M({ color: WOOD }), edgeM = M({ color: WOOD_D });
   const topG = new RoundedBoxGeometry(2.4, 0.18, 1.7, 2, 0.05), seatG = new RoundedBoxGeometry(1.6, 0.18, 1.6, 2, 0.05), backG = new RoundedBoxGeometry(1.6, 1.3, 0.14, 2, 0.05);
   const legG = new THREE.CylinderGeometry(0.07, 0.07, 2.8, 8), clegG = new THREE.CylinderGeometry(0.06, 0.06, 1.45, 8), shelfG = new THREE.BoxGeometry(2.1, 0.08, 1.3);

@@ -109,7 +109,14 @@ export function buildGym({ scene }) {   // PE equipment room: stacked mats, ball
   for (let i = 0; i < 6; i++) { const col = ['#E8832A', '#F2C230', '#4AA3DF'][i % 3]; add(new THREE.SphereGeometry(0.85, 14, 10), M({ color: col, roughness: 0.6 }), 8 + (i % 3) * 1.9, 3.95 + (i > 2 ? 1.5 : 0), -9.4, group, false); }
   for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.55, 1.4, 12), M({ color: '#F2812A' }), 2 + i * 1.5, 0.7, 7.6 - (i % 2) * 0.6, group, false);
   for (const z of [-2, 2]) add(new THREE.BoxGeometry(9, 1.3, 1.1), M({ color: '#8A6842' }), 12, 0.7, z + 3, group, false);
-  for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(3.4, 2.4), M({ color: '#9FC4E8', transparent: true, opacity: 0.85 }), -14 + i * 7, 9.3, -10.88, group, false);
+  const skyTex = canvasTex(256, 180, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#6FA8DC'); gr.addColorStop(1, '#CFE4F5'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.9)'; for (const [x, y, r] of [[60, 50, 22], [84, 46, 28], [112, 54, 20], [190, 90, 18], [212, 86, 24]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    g.fillStyle = '#9DB7CC'; for (const [x, w, h] of [[10, 40, 70], [60, 34, 100], [110, 44, 60], [170, 38, 90], [220, 30, 76]]) g.fillRect(x, H - h, w, h);
+    g.fillStyle = '#4E9A5C'; for (const x of [30, 100, 160, 230]) { g.beginPath(); g.arc(x, H - 14, 24, 0, 7); g.fill(); } });
+  for (let i = 0; i < 5; i++) { const x = -14 + i * 7;
+    add(new THREE.PlaneGeometry(3.4, 2.4), new THREE.MeshBasicMaterial({ map: skyTex }), x, 9.3, -10.88, group, false);
+    const fm = M({ color: '#F1F0EA' }); for (const [w, h, dx, dy] of [[3.7, 0.14, 0, 1.25], [3.7, 0.14, 0, -1.25], [0.14, 2.6, -1.78, 0], [0.14, 2.6, 1.78, 0], [0.08, 2.4, 0, 0], [3.4, 0.08, 0, 0]]) add(new THREE.BoxGeometry(w, h, 0.12), fm, x + dx, 9.3 + dy, -10.82, group, false);
+    add(new THREE.BoxGeometry(3.9, 0.18, 0.5), M({ color: '#E4DED0' }), x, 7.95, -10.65, group, false); }
   const marks = { door: { x: -14, y: 0, z: 8, ry: Math.PI / 2 }, mats: { x: -2, y: 0, z: -4, ry: Math.PI } };
   const cams = { wide: { p: [-6, 8, 9.5], l: [0, 3.4, -6], fov: 58 } };
   return { group, ceil: r.ceil, marks, cams };
