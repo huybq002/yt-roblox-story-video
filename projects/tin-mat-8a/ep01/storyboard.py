@@ -10,13 +10,13 @@ for raw in open(os.path.join(HERE, 'script.txt'), encoding='utf-8').read().split
 ID = {'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Bác Tư': 'bactu'}
 # (first line, last line, location, time of day)   location: CLS COR LIB LBF GRD BED SCH(establishing only)
 BLOCKS = [(0, 4, 'CLS', 'morning'), (5, 5, 'SCH', 'noon'), (6, 50, 'CLS', 'morning'), (51, 70, 'GRD', 'morning'), (71, 72, 'COR', 'morning'), (73, 81, 'CLS', 'morning'),
-          (82, 91, 'COR', 'morning'), (92, 97, 'LIB', 'morning'), (98, 112, 'LBF', 'morning'), (113, 118, 'BED', 'dusk'), (119, 119, 'SCH', 'dusk')]
-HAS = {'CLS': {'tin', 'bo', 'mai', 'hung'}, 'COR': {'tin', 'mai', 'bo', 'hung'}, 'LIB': {'tin', 'thuthu'}, 'LBF': {'tin', 'mai', 'bo', 'hung', 'thuthu', 'colan'}, 'GRD': {'tin', 'mai', 'bactu'}, 'BED': {'tin'}}
+          (82, 87, 'EQP', 'morning'), (88, 91, 'COR', 'morning'), (92, 97, 'LIB', 'morning'), (98, 112, 'LBF', 'morning'), (113, 118, 'BED', 'dusk'), (119, 119, 'SCH', 'dusk')]
+HAS = {'EQP': {'tin', 'mai', 'hung'}, 'CLS': {'tin', 'bo', 'mai', 'hung'}, 'COR': {'tin', 'mai', 'bo', 'hung'}, 'LIB': {'tin', 'thuthu'}, 'LBF': {'tin', 'mai', 'bo', 'hung', 'thuthu', 'colan'}, 'GRD': {'tin', 'mai', 'bactu'}, 'BED': {'tin'}}
 # forced shots: line -> [(shot id, word index or 0, tod?)]   (these replace the automatic choice from that word on)
 FORCE = {5: [('SCH1', 0)], 6: [('SCH2', 0), ('CLS_MED_tin', 9)], 12: [('CLS_MED_bo', 0), ('INS_crumbs', 10)], 16: [('INS_kit', 6)], 24: [('INS_timetable', 0), ('CLS_WIDE', 8)], 25: [('CLS_CU_hung', 0)],
          33: [('INS_ants', 6)], 34: [('INS_hinge', 0)], 42: [('INS_tip', 0)], 43: [('INS_tip', 0)], 48: [('CLS_CU_tin', 0), ('INS_ants', 8)], 50: [('INS_hinge', 12)],
          51: [('GRD_WIDE', 0)], 53: [('INS_keylog', 0)], 54: [('INS_meeting', 0)], 56: [('INS_hand', 6)], 75: [('INS_hinge', 0), ('INS_kit', 14)],
-         84: [('INS_tear', 0)], 93: [('INS_trolleylog', 6)], 94: [('LIB_CU_thuthu', 0), ('INS_foxtail', 12)], 95: [('INS_tear', 0)], 102: [('INS_gift', 0), ('LBF_WIDE2', 12)], 104: [('INS_card33', 0)],
+         84: [('INS_tear', 0), ('EQP_WIDE', 14)], 93: [('INS_trolleylog', 6)], 94: [('LIB_CU_thuthu', 0), ('INS_foxtail', 12)], 95: [('INS_tear', 0)], 102: [('INS_gift', 0), ('LBF_WIDE2', 12)], 104: [('INS_card33', 0)],
          113: [('BED_WIDE', 0)], 114: [('INS_caopost', 0)], 117: [('BED_MED_tin', 0)], 116: [('BED_CU_tin', 0)], 118: [('BED_TRACK_tin', 0)]}
 PAUSES = [[5, 0.6], [45, 0.6], [59, 0.6], [70, 0.7], [87, 0.8], [105, 0.9], [112, 0.7], [118, 1.0]]
 shots = []; last = None; bidx = {}

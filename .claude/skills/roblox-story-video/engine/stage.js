@@ -4,21 +4,21 @@
 //   who: tin bo mai hung thuthu colan cao.  Faces/nods follow film_speakers.json (speak lines + [expr] hints); manga marks pop on strong expressions.
 import * as THREE from 'three';
 import { buildClassroom } from './classroom.js';
-import { buildCorridor, buildLibrary, buildGuardRoom, buildBedroom, canvasTex } from './interiors.js';
+import { buildCorridor, buildLibrary, buildGuardRoom, buildBedroom, buildGym, canvasTex } from './interiors.js';
 import { buildCity } from './city.js';
 import { ACT, gestureFor } from './actions.js';
 
-const BOUNDS = { CLS: [14, 10.4, 11], COR: [44, 7.2, 10.5], LIB: [27, 17, 10.5], LBF: [27, 17, 10.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10] };
+const BOUNDS = { CLS: [14, 10.4, 11], COR: [44, 7.2, 10.5], LIB: [27, 17, 10.5], LBF: [27, 17, 10.5], GRD: [13.2, 10.2, 10.5], BED: [14, 11.2, 10], EQP: [17, 10.2, 11.5] };
 const SPK_LOOK = new Set(['Tín', 'Bơ', 'Mai', 'Hùng', 'Cô Thủ Thư', 'Cô Lan']);   // narration (Tín kể) and Con Cáo do not draw glances
 // scripted walks per location: who, line (start at that line's start + delay), from/to [x, z], dur seconds, optional final facing ry
 const MOVES = {
   LIB: [{ who: 'tin', line: 92, delay: -3.4, from: [-20, 13], to: [4, -2.6], dur: 6, ry: Math.PI }],
   GRD: [{ who: 'mai', line: 60, delay: -0.3, from: [9, 9], to: [2, 0.5], dur: 1.6, ry: -Math.PI / 2 }],
-  COR: [{ who: 'tin', line: 82, delay: 0.3, from: [-14, 2], to: [22, 2], dur: 5, ry: Math.PI / 2 }, { who: 'mai', line: 82, delay: 0.6, from: [-10.5, 3.4], to: [19, 3.6], dur: 5, ry: Math.PI / 2 }, { who: 'hung', line: 82, delay: 0.9, from: [-7, 1.6], to: [16, 1.4], dur: 5, ry: Math.PI / 2 }],
+  EQP: [{ who: 'tin', line: 82, delay: 0.3, from: [-14, 8], to: [-1, 2.5], dur: 4, ry: Math.PI }, { who: 'mai', line: 82, delay: 0.6, from: [-16, 6], to: [-4.6, 3.6], dur: 4, ry: Math.PI }, { who: 'hung', line: 82, delay: 0.9, from: [-12, 6.2], to: [2.4, 1.8], dur: 4, ry: Math.PI }],
   LBF: [{ who: 'colan', line: 106, delay: 0, from: [-6, 10], to: [8, 9], dur: 4, ry: 0 }],
 };
 const SPK2ID = { 'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Con Cáo': 'cao', 'Bác Tư': 'bactu' };
-const LOCS = { CLS: 'class', COR: 'corridor', LIB: 'library', LBF: 'library', GRD: 'guard', BED: 'bedroom' };
+const LOCS = { CLS: 'class', COR: 'corridor', LIB: 'library', LBF: 'library', GRD: 'guard', BED: 'bedroom', EQP: 'gym' };
 const FONT = "'Be Vietnam Pro',system-ui,sans-serif";
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -33,7 +33,7 @@ export function installStage(c) {
   async function envInterior(kind, tod) {
     const S = skyAndSun(tod); const cs = S.sun.shadow.camera; cs.left = cs.bottom = -45; cs.right = cs.top = 45; cs.far = 700; cs.updateProjectionMatrix();
     let R;
-    if (kind === 'corridor') R = buildCorridor({ scene }); else if (kind === 'library') R = buildLibrary({ scene }); else if (kind === 'guard') R = buildGuardRoom({ scene }); else R = buildBedroom({ scene });
+    if (kind === 'corridor') R = buildCorridor({ scene }); else if (kind === 'library') R = buildLibrary({ scene }); else if (kind === 'guard') R = buildGuardRoom({ scene }); else if (kind === 'gym') R = buildGym({ scene }); else R = buildBedroom({ scene });
     if (kind === 'library' || kind === 'bedroom') { const out = new THREE.Group(); scene.add(out); out.position.set(-150, -26, 0); out.rotation.y = Math.PI / 2; buildCity({ scene: out, rng: W.rng, STRIPES, lit: S.P.lit, seed: 9, xMin: -300, xMax: 300, lowrise: true }); }
     S.sun.follow(V3(0, 4, 0));
     return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + c.capT0(); } };
@@ -48,11 +48,12 @@ export function installStage(c) {
     LBF: () => ({ mai: [22, 8.4, 22, 12], tin: [25.8, 7.6, 22, 12], bo: [28.6, 5.2, 22, 12], hung: [18.2, 6.8, 22, 12], thuthu: [22.2, 3.4, 22, 12], colan: [8, 9, 22, 12] }),
     GRD: () => ({ tin: [-2, 0.5, 2, 0.5], mai: [2, 0.5, -2, 0.5], bactu: [0.5, -4.2, 0.5, 0.5] }),
     BED: () => ({ tin: [-6, 7.0, -6, 9.5, 1] }),
+    EQP: () => ({ tin: [-14, 8, -6, -4], mai: [-16, 6, -6, -4], hung: [-12, 6.2, -6, -4] }),
   };
   const sitAt = (a, x, y, z, ry) => { a._sit = true; a.root.position.set(x, 0, z); a.root.rotation.y = ry; a.legs.forEach(l => l.rotation.x = -Math.PI / 2); };
 
   function parse(id) {
-    let m = id.match(/^(CLS|COR|LIB|LBF|GRD|BED)_(WIDE2?|CU|MED|OTS|TWO|LOW|TRACK)(?:_([a-z]+))?(?:_([a-z]+))?$/);
+    let m = id.match(/^(CLS|COR|LIB|LBF|GRD|BED|EQP)_(WIDE2?|CU|MED|OTS|TWO|LOW|TRACK)(?:_([a-z]+))?(?:_([a-z]+))?$/);
     if (m) return { loc: m[1], cam: m[2], w1: m[3], w2: m[4] };
     m = id.match(/^INS_([a-z0-9]+)$/); if (m) return { ins: m[1] };
     return null;
@@ -98,7 +99,7 @@ export function installStage(c) {
     const p = parse(id); if (!p) return null;
     if (p.ins) return insShot(p.ins);
     const kind = LOCS[p.loc], tod = p.loc === 'BED' ? 'dusk' : 'morning';
-    return { dof: 0.00045, env: [kind === 'corridor' || kind === 'library' || kind === 'guard' || kind === 'bedroom' ? 'int:' + kind : 'class', tod], fov: 40, dyn: p, async setup(E) {
+    return { dof: 0.00045, env: [kind === 'corridor' || kind === 'library' || kind === 'guard' || kind === 'bedroom' || kind === 'gym' ? 'int:' + kind : 'class', tod], fov: 40, dyn: p, async setup(E) {
       const lay = LAY[p.loc](E); const A = {}; const ids = Object.keys(lay);
       for (const k of ids) { const [x, z, tx, tz, sit] = lay[k]; const a = mk(k); const ry = face(x, z, tx, tz); if (sit) sitAt(a, x, 0, z, ry); else { a.root.position.set(x, 0, z); a.root.rotation.y = ry; } a.baseFace = (k === 'tin' && p.loc === 'CLS') ? 'deadpan' : 'neutral'; a.setFace(a.baseFace); A[k] = a; }
       const extras = p.loc === 'CLS' ? crowd(E, (() => { const out = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if ((i < 2 && j === 3)) continue; out.push([E.xs[i], E.zs[j] + E.seatDz, E.xs[i], -20, 1]); } return out; })(), 21) : p.loc === 'LBF' ? crowd(E, [[12, 7, 22, 12], [12, 1, 22, 12], [10, 4, 22, 12]], 5) : p.loc === 'COR' ? crowd(E, [[28, 2, 20, 3], [31, 3, 20, 3], [-30, 2, -20, 3]], 8) : [];

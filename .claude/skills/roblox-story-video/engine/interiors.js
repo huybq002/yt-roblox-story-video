@@ -93,3 +93,17 @@ export function buildBedroom({ scene }) {
   const cams = { wide: { p: [6, 7, 10.8], l: [-6, 3.0, 6.5], fov: 58 }, over: { p: [-6, 8, 2.5], l: [-6, 3.0, 8], fov: 36 }, window: { p: [-3, 6, 0], l: [-20, 6, 0], fov: 50 } };
   return { group, ceil: r.ceil, marks, cams, phone };
 }
+
+export function buildGym({ scene }) {   // PE equipment room: stacked mats, ball rack, cones, benches, high windows
+  const r = room(scene, 36, 22, 12, { floor: '#C9A06A', wall: '#E4DFCF', band: '#9DB4C4' }); const { add, group } = r;
+  const matCols = ['#3F6FB0', '#4E9A6E', '#C0504A', '#3F6FB0'];
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4 - i % 2; k++) add(new RoundedBoxGeometry(8, 0.9, 4.4, 2, 0.25), M({ color: matCols[(i + k) % 4], roughness: 0.9 }), -6 + (i % 2) * 0.4, 0.5 + k * 0.95, -8.2 + (i < 2 ? 0 : 0.0) + (i === 1 ? 0.3 : 0) - (i > 1 ? 0 : 0), group, true);
+  add(new THREE.BoxGeometry(6, 5, 1.6), M({ color: '#7C8B96' }), 10, 2.5, -9.6, group); add(new THREE.BoxGeometry(5.6, 0.2, 1.8), M({ color: '#5B6770' }), 10, 3.1, -9.6, group, false);
+  for (let i = 0; i < 6; i++) { const col = ['#E8832A', '#F2C230', '#4AA3DF'][i % 3]; add(new THREE.SphereGeometry(0.85, 14, 10), M({ color: col, roughness: 0.6 }), 8 + (i % 3) * 1.9, 3.95 + (i > 2 ? 1.5 : 0), -9.4, group, false); }
+  for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.55, 1.4, 12), M({ color: '#F2812A' }), 2 + i * 1.5, 0.7, 7.6 - (i % 2) * 0.6, group, false);
+  for (const z of [-2, 2]) add(new THREE.BoxGeometry(9, 1.3, 1.1), M({ color: '#8A6842' }), 12, 0.7, z + 3, group, false);
+  for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(3.4, 2.4), M({ color: '#9FC4E8', transparent: true, opacity: 0.85 }), -14 + i * 7, 9.3, -10.88, group, false);
+  const marks = { door: { x: -14, y: 0, z: 8, ry: Math.PI / 2 }, mats: { x: -2, y: 0, z: -4, ry: Math.PI } };
+  const cams = { wide: { p: [-6, 8, 9.5], l: [0, 3.4, -6], fov: 58 } };
+  return { group, ceil: r.ceil, marks, cams };
+}
