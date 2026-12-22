@@ -38,7 +38,7 @@ export function installStage(c) {
     S.sun.follow(V3(0, 4, 0));
     return { ...S, ...R, anim: (t) => { S.sky.material.uniforms.time.value = t + c.capT0(); } };
   }
-  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "none", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false, uniform: true, scarf: i % 3 === 0 }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
+  const crowd = (E, spots, seed) => { const R = W.rng(seed); return spots.map(([x, z, tx, tz, sit], i) => { const st = randomStyle(R); delete st.shirtTex; delete st.stripes; st.hairStyle = ["mop", "bun", "cap", "mop"][i % 4]; Object.assign(st, { shirt: ['#F4F3EE', '#F4F3EE', '#E9EEF4'][i % 3], pants: ['#27345C', '#2C3A63', '#303848'][i % 3], coat: false, uniform: true, scarf: i % 3 === 0 }); const a = makeAvatar(st); a.cfg = { ph: i * 1.3, sp: 0.7 }; a.root.position.set(x, 0, z); a._sit = !!sit; a.root.rotation.y = face(x, z, tx, tz); if (sit) a.legs.forEach(l => l.rotation.x = -Math.PI / 2); a.setFace(['neutral', 'happy', 'surprised'][i % 3]); scene.add(a.root); return a; }); };
 
   // layouts: id -> [x, z, faceX, faceZ, sit?]   (y filled in by sit)
   const LAY = {
