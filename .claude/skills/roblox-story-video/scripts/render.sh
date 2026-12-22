@@ -7,7 +7,7 @@ one() { key=$1; id=$2; page=$3; sub=$4; t0=$5; dur=$6; tod=$7; d="$P/out/shots/$
   [ -f "$P/out/shots/$key.mp4" ] && return
   node "$ENGINE/render.mjs" $id clip proj="$P" page=$page t0=$t0 dur=$dur fps=$FPS sub=$sub $RENDER_ARGS $([ "$tod" != - ] && echo tod=$tod) out=out/shots/${key}_frames 2>&1 | grep -E "pageerror|done" | tail -1
   if [ "$sub" = 1 ]; then VF=null; else VF="tmix=frames=$sub,select='not(mod(n+1\,$sub))',setpts=N/$FPS/TB"; fi
-  "$FF" -y -loglevel error -framerate $(($FPS*sub)) -i "$d/f_%05d.jpg" -vf "$VF" -r $FPS -frames:v $(python3 -c "print(round($dur*$FPS))") -c:v libx264 -pix_fmt yuv420p -crf 18 -preset fast "$P/out/shots/$key.mp4" && rm -rf "$d"; }
+  "$FF" -y -loglevel error -framerate $(($FPS*sub)) -i "$d/f_%05d.jpg" -vf "$VF" -r $FPS -frames:v $(python3 -c "print(round($dur*$FPS))") -c:v libx264 -pix_fmt yuv420p -crf 18 -preset fast "$P/out/shots/$key.part.mp4" && mv "$P/out/shots/$key.part.mp4" "$P/out/shots/$key.mp4" && rm -rf "$d"; }
 export -f one
 "$PY" -c "
 import json
