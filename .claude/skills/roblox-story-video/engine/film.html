@@ -96,7 +96,7 @@ function conchGeometry() {
 import { STRIPES } from './character.js';
 const Q = new URLSearchParams(location.search);
 CAP_T0 = +(Q.get('t0') || 0);
-renderer.setPixelRatio(+(Q.get('pr') || 1.25));
+renderer.setPixelRatio(+(Q.get('pr') || 1.25));   // fast full render: pr=1 ao=0
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => ease((t - a) / (b - a));
@@ -450,7 +450,7 @@ const envName = def.env[0];
 const tod = Q.get('tod') || def.env[1];
 const E = envName.startsWith('int:') ? await STG.envInterior(envName.slice(4), tod) : envName === 'ins' ? await STG.envIns('', tod) : envName === 'class' ? await envClass(tod, def.env[2] || {}) : envName === 'city' ? await envCity(tod, def.env[2] || {}) : envName === 'cliff' ? await envCliff(tod, def.env[2] || {}) : envName === 'sea' ? await envSea(tod, def.env[2] || {}) : await envRoom();
 camera.fov = def.fov || 45; camera.updateProjectionMatrix();
-const comp = composerFor({ dof: def.dof, ao: def.ao ?? true, bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
+const comp = composerFor({ dof: def.dof, ao: Q.get('ao') === '0' ? false : (def.ao ?? true), bloom: def.bloom || [0.45, 0.5, 0.88], grade: def.grade || {} });
 const step = await def.setup(E);
 words = await (await fetch('film_words.json')).json();
 try { const r = await fetch('film_mouth.json'); if (r.ok) MOUTH = await r.json(); } catch (e) {}
