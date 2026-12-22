@@ -1,6 +1,6 @@
 # Tập 1 (kịch bản v2): Hộp Quà Mất Tích — hồ sơ vụ án
 
-Kịch bản: `projects/tin-mat-8a/ep01/script_v2.txt` (v1 vẫn giữ nguyên để đối chiếu). Chưa tạo giọng, chưa phân cảnh lại.
+Kịch bản: `projects/tin-mat-8a/ep01/script.txt` (đã duyệt, v1 giữ ở `script_v1.txt`). Giọng đã tạo: 120 dòng, 8 phút 16 giây (cộng đuôi ≈ 8:21). Phân cảnh: 187 cảnh (`storyboard.py`). Phòng dụng cụ thể dục tạm dùng cảnh hành lang.
 
 ## Vì sao v2 khó đoán hơn
 v1 chỉ có một đường thẳng: đọc sổ, thấy chữ ký giả, ra thủ phạm. v2 có **hai tầng thủ phạm**, một **manh mối bị đặt sẵn để đánh lạc hướng**, và mọi dữ kiện giải được đều **đã xuất hiện công khai** từ Act 1.

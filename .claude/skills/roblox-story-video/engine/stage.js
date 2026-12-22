@@ -12,12 +12,12 @@ const BOUNDS = { CLS: [14, 10.4, 11], COR: [44, 7.2, 10.5], LIB: [27, 17, 10.5],
 const SPK_LOOK = new Set(['Tín', 'Bơ', 'Mai', 'Hùng', 'Cô Thủ Thư', 'Cô Lan']);   // narration (Tín kể) and Con Cáo do not draw glances
 // scripted walks per location: who, line (start at that line's start + delay), from/to [x, z], dur seconds, optional final facing ry
 const MOVES = {
-  LIB: [{ who: 'tin', line: 79, from: [-20, 13], to: [4, -2.6], dur: 7, ry: Math.PI }],
-  GRD: [{ who: 'mai', line: 66, delay: -0.3, from: [9, 9], to: [2, 0.5], dur: 1.6, ry: -Math.PI / 2 }],
-  COR: [{ who: 'mai', line: 102, delay: 0.4, from: [-10.5, 3.4], to: [36, 1], dur: 5, ry: Math.PI / 2 }, { who: 'hung', line: 102, delay: 1.0, from: [-7, 1.6], to: [36, 3], dur: 5, ry: Math.PI / 2 }, { who: 'bo', line: 102, delay: 1.3, from: [-18, 3], to: [36, 2], dur: 5, ry: Math.PI / 2 }, { who: 'tin', line: 105, delay: 0.5, from: [-14, 2], to: [14, 3], dur: 6, ry: Math.PI / 2 }],
-  LBF: [{ who: 'mai', line: 107, delay: -0.5, from: [12, 9.5], to: [22, 8.4], dur: 3, ry: 0 }, { who: 'colan', line: 120, delay: 0, from: [-6, 10], to: [8, 9], dur: 4, ry: 0 }],
+  LIB: [{ who: 'tin', line: 92, delay: -3.4, from: [-20, 13], to: [4, -2.6], dur: 6, ry: Math.PI }],
+  GRD: [{ who: 'mai', line: 60, delay: -0.3, from: [9, 9], to: [2, 0.5], dur: 1.6, ry: -Math.PI / 2 }],
+  COR: [{ who: 'tin', line: 82, delay: 0.3, from: [-14, 2], to: [22, 2], dur: 5, ry: Math.PI / 2 }, { who: 'mai', line: 82, delay: 0.6, from: [-10.5, 3.4], to: [19, 3.6], dur: 5, ry: Math.PI / 2 }, { who: 'hung', line: 82, delay: 0.9, from: [-7, 1.6], to: [16, 1.4], dur: 5, ry: Math.PI / 2 }],
+  LBF: [{ who: 'colan', line: 106, delay: 0, from: [-6, 10], to: [8, 9], dur: 4, ry: 0 }],
 };
-const SPK2ID = { 'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Con Cáo': 'cao' };
+const SPK2ID = { 'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Con Cáo': 'cao', 'Bác Tư': 'bactu' };
 const LOCS = { CLS: 'class', COR: 'corridor', LIB: 'library', LBF: 'library', GRD: 'guard', BED: 'bedroom' };
 const FONT = "'Be Vietnam Pro',system-ui,sans-serif";
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -46,7 +46,7 @@ export function installStage(c) {
     COR: () => ({ tin: [-14, 2, -10, 3.4], mai: [-10.5, 3.4, -14, 2], bo: [-18, 3, -14, 2], hung: [-7, 1.6, -10.5, 3.4] }),
     LIB: () => ({ tin: [4, -2.6, 4, -7.4], thuthu: [4, -7.6, 4, -2.6] }),
     LBF: () => ({ mai: [22, 8.4, 22, 12], tin: [25.8, 7.6, 22, 12], bo: [28.6, 5.2, 22, 12], hung: [18.2, 6.8, 22, 12], thuthu: [22.2, 3.4, 22, 12], colan: [8, 9, 22, 12] }),
-    GRD: () => ({ tin: [-2, 0.5, 2, 0.5], mai: [2, 0.5, -2, 0.5] }),
+    GRD: () => ({ tin: [-2, 0.5, 2, 0.5], mai: [2, 0.5, -2, 0.5], bactu: [0.5, -4.2, 0.5, 0.5] }),
     BED: () => ({ tin: [-6, 7.0, -6, 9.5, 1] }),
   };
   const sitAt = (a, x, y, z, ry) => { a._sit = true; a.root.position.set(x, 0, z); a.root.rotation.y = ry; a.legs.forEach(l => l.rotation.x = -Math.PI / 2); };
@@ -64,7 +64,11 @@ export function installStage(c) {
     hand: { custom: 'hand', rings: [{ u: 0.74, v: 0.52, r: 0.12, label: 'L trơn, không có móc', t0: 0.6 }, { u: 0.26, v: 0.52, r: 0.12, label: 'Chữ ký thật của cô Lan', t0: 1.6 }] },
     tear: { custom: 'tear', rings: [{ u: 0.3, v: 0.4, r: 0.13, label: 'Góc giấy bị xé', t0: 0.5 }, { u: 0.72, v: 0.45, r: 0.13, label: 'Khớp y như mảnh ghép', t0: 1.8 }] },
     trolleylog: { title: 'SỔ MƯỢN XE ĐẨY SÁCH', rows: [['Giờ', 'Lớp', 'Ghi chú'], ['9:38', '7C – trực thư viện', 'Ký: Minh'], ['10:05', 'Trả xe', '—'], ['', 'Tuần này: lớp 7A trực', '']], hi: 1, rings: [{ u: 0.4, v: 0.46, r: 0.16, label: '7C không trực tuần này', t0: 0.5 }] },
-    tip: { custom: 'phone', msg: ['Bảng Tin Cú Đêm', 'Tin ẩn danh', 'Hộp quà lớp 8A mất rồi.', 'Giúp tụi mình với.'] },
+    tip: { custom: 'phone', msg: ['Bảng Tin Cú Đêm', 'Tin ẩn danh', 'Mình bị oan, Cú Đêm ơi.', 'Cậu giúp mình với.'] },
+    hinge: { title: 'BẢN LỀ TỦ LỚP TÁM A', rows: [['Vị trí', 'Tình trạng'], ['Ốc trên – phải', 'Sáng bóng, xước mới'], ['Ổ khóa', 'Còn nguyên'], ['Đầu vít', 'Loại 3 li']], hi: 1, rings: [{ u: 0.5, v: 0.49, r: 0.17, label: 'Có người vừa vặn ốc này', t0: 0.5 }] },
+    ants: { custom: 'crumbs', rings: [{ u: 0.52, v: 0.68, r: 0.16, label: 'Hàng kiến: vụn đã nằm từ sáng', t0: 0.5 }] },
+    kit: { title: 'ĐỒ NGHỀ THÁM TỬ CỦA HÙNG', rows: [['Món', 'Ghi chú'], ['Kính lúp', ''], ['Thước dây', ''], ['Tua vít nhỏ', 'cỡ 3 li']], hi: 3, rings: [{ u: 0.5, v: 0.73, r: 0.17, label: 'Đúng cỡ ốc bản lề', t0: 0.6 }] },
+    card33: { title: 'THIỆP KÝ TÊN LỚP TÁM A', rows: [['Chữ ký', '33'], ['Học sinh lớp', '32'], ['Chữ ký thứ 33', 'đuôi cáo']], hi: 3, rings: [{ u: 0.5, v: 0.72, r: 0.18, label: 'Thừa một chữ ký', t0: 0.5 }] },
     caopost: { custom: 'phone', msg: ['Bảng Tin Cú Đêm', 'Đăng bởi: Con Cáo', 'Chào Cú Đêm...', 'Bí mật của cậu, tôi biết rồi.'], tail: true },
     crumbs: { custom: 'crumbs', rings: [{ u: 0.52, v: 0.68, r: 0.16, label: 'Vụn bánh nằm ngoài tủ', t0: 0.5 }] },
   };
@@ -124,7 +128,7 @@ export function installStage(c) {
         const dmin = p.cam === "CU" ? (["GRD", "BED", "COR"].includes(p.loc) ? 6.4 : 4.8) : 6.4, cur0 = q.clone().sub(tgt); if (cur0.length() < dmin) { const q2 = tgt.clone().addScaledVector(cur0.normalize(), dmin); if (inside(q2)) q = q2; else { q = tgt.clone().add(V3(cur0.x, 0, cur0.z).normalize().multiplyScalar(dmin)); q.y = Math.max(q.y, tgt.y + 1.2); } }
         q.x = Math.max(-BD[0] + 0.8, Math.min(BD[0] - 0.8, q.x)); q.z = Math.max(-BD[1] + 0.8, Math.min(BD[1] - 0.8, q.z)); q.y = Math.max(1.5, Math.min(BD[2] - 0.5, q.y));
         camera.fov = fov * (k < 1 ? 1 + (1 - k) * 1.3 : 1); camAt(q, tgt); };
-      const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && E.cams[name.toLowerCase()]) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-12.5, 8.6, -8.5], l: [3, 3.2, 6], fov: 60 } : { p: [12.5, 8.4, 9.6], l: [-2, 3.4, -5], fov: 62 }) : null);
+      const preset = (name) => (p.loc === 'LBF' ? (name === 'WIDE2' ? { p: [26, 9, -9], l: [16, 4.5, 8], fov: 52 } : { p: [6, 9, -9], l: [21, 4.5, 7], fov: 52 }) : null) || (E.cams && (E.cams[name.toLowerCase()] || (name === 'WIDE2' && E.cams.wide && { ...E.cams.wide, p: [-E.cams.wide.p[0], E.cams.wide.p[1], E.cams.wide.p[2]] }))) || (p.loc === 'CLS' ? (name === 'WIDE2' ? { p: [-12.5, 8.6, -8.5], l: [3, 3.2, 6], fov: 60 } : { p: [12.5, 8.4, 9.6], l: [-2, 3.4, -5], fov: 62 }) : null);
       const SEATED = (a) => !!a._sit;
       const mvs = (MOVES[p.loc] || []).map(m => ({ ...m, a: A[m.who] })).filter(m => m.a);
       const lineT = (i) => { const L = c.spkLines().find(l => l.line === i); return L ? L.s : 0; };

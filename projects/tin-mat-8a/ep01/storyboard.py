@@ -7,17 +7,18 @@ lines = []
 for raw in open(os.path.join(HERE, 'script.txt'), encoding='utf-8').read().split('\n'):
     if not raw.strip() or raw.startswith('#'): continue
     m = re.match(r'^([^:\[\]]{1,24}):\s*(?:\[([a-z_]*)(?:\+[a-z_]+)?\]\s*)?(.*)$', raw); lines.append((m.group(1).strip(), m.group(2), m.group(3)))
-ID = {'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan'}
+ID = {'Tín': 'tin', 'Tín kể': 'tin', 'Bơ': 'bo', 'Mai': 'mai', 'Hùng': 'hung', 'Cô Thủ Thư': 'thuthu', 'Cô Lan': 'colan', 'Bác Tư': 'bactu'}
 # (first line, last line, location, time of day)   location: CLS COR LIB LBF GRD BED SCH(establishing only)
-BLOCKS = [(0, 6, 'CLS', 'morning'), (7, 7, 'SCH', 'noon'), (8, 24, 'CLS', 'morning'), (25, 52, 'CLS', 'morning'), (53, 56, 'COR', 'morning'), (57, 59, 'GRD', 'morning'),
-          (60, 65, 'COR', 'morning'), (66, 78, 'GRD', 'morning'), (79, 96, 'LIB', 'morning'), (97, 106, 'COR', 'morning'), (107, 126, 'LBF', 'morning'), (127, 134, 'BED', 'dusk'), (135, 135, 'SCH', 'dusk')]
-HAS = {'CLS': {'tin', 'bo', 'mai', 'hung'}, 'COR': {'tin', 'mai', 'bo', 'hung'}, 'LIB': {'tin', 'thuthu'}, 'LBF': {'tin', 'mai', 'bo', 'hung', 'thuthu', 'colan'}, 'GRD': {'tin', 'mai'}, 'BED': {'tin'}}
+BLOCKS = [(0, 4, 'CLS', 'morning'), (5, 5, 'SCH', 'noon'), (6, 50, 'CLS', 'morning'), (51, 70, 'GRD', 'morning'), (71, 72, 'COR', 'morning'), (73, 81, 'CLS', 'morning'),
+          (82, 91, 'COR', 'morning'), (92, 97, 'LIB', 'morning'), (98, 112, 'LBF', 'morning'), (113, 118, 'BED', 'dusk'), (119, 119, 'SCH', 'dusk')]
+HAS = {'CLS': {'tin', 'bo', 'mai', 'hung'}, 'COR': {'tin', 'mai', 'bo', 'hung'}, 'LIB': {'tin', 'thuthu'}, 'LBF': {'tin', 'mai', 'bo', 'hung', 'thuthu', 'colan'}, 'GRD': {'tin', 'mai', 'bactu'}, 'BED': {'tin'}}
 # forced shots: line -> [(shot id, word index or 0, tod?)]   (these replace the automatic choice from that word on)
-FORCE = {7: [('SCH1', 0)], 8: [('SCH2', 0), ('CLS_MED_tin', 9)], 19: [('INS_gift', 0), ('CLS_CU_tin', 8)], 34: [('CLS_CU_tin', 0)], 35: [('INS_tip', 0)], 39: [('CLS_MED_hung', 0), ('INS_crumbs', 7)],
-         48: [('INS_timetable', 0)], 49: [], 57: [('GRD_WIDE', 0)], 58: [('INS_keylog', 0)], 61: [('INS_meeting', 0)], 63: [('INS_hand', 0)], 64: [], 65: [('INS_tear', 0)], 85: [('LIB_OTS_tin_thuthu', 0), ('INS_trolleylog', 6)],
-         90: [('INS_foxtail', 0)], 92: [('INS_tear', 0)], 109: [('LBF_CU_mai', 0), ('INS_gift', 3)], 124: [('LBF_WIDE2', 0)], 127: [('BED_WIDE', 0)], 128: [('INS_caopost', 0)], 129: [('INS_caopost', 0)], 130: [('BED_CU_tin', 0)],
-         132: [('CITY1', 0, 'dusk')], 133: [('BED_TRACK_tin', 0)], 134: [('BED_CU_tin', 0)]}
-PAUSES = [[7, 0.6], [35, 0.5], [73, 0.8], [94, 0.6], [126, 0.8], [134, 1.0]]
+FORCE = {5: [('SCH1', 0)], 6: [('SCH2', 0), ('CLS_MED_tin', 9)], 12: [('CLS_MED_bo', 0), ('INS_crumbs', 10)], 16: [('INS_kit', 6)], 24: [('INS_timetable', 0), ('CLS_WIDE', 8)], 25: [('CLS_CU_hung', 0)],
+         33: [('INS_ants', 6)], 34: [('INS_hinge', 0)], 42: [('INS_tip', 0)], 43: [('INS_tip', 0)], 48: [('CLS_CU_tin', 0), ('INS_ants', 8)], 50: [('INS_hinge', 12)],
+         51: [('GRD_WIDE', 0)], 53: [('INS_keylog', 0)], 54: [('INS_meeting', 0)], 56: [('INS_hand', 6)], 75: [('INS_hinge', 0), ('INS_kit', 14)],
+         84: [('INS_tear', 0)], 93: [('INS_trolleylog', 6)], 94: [('LIB_CU_thuthu', 0), ('INS_foxtail', 12)], 95: [('INS_tear', 0)], 102: [('INS_gift', 0), ('LBF_WIDE2', 12)], 104: [('INS_card33', 0)],
+         113: [('BED_WIDE', 0)], 114: [('INS_caopost', 0)], 117: [('BED_MED_tin', 0)], 116: [('BED_CU_tin', 0)], 118: [('BED_TRACK_tin', 0)]}
+PAUSES = [[5, 0.6], [45, 0.6], [59, 0.6], [70, 0.7], [87, 0.8], [105, 0.9], [112, 0.7], [118, 1.0]]
 shots = []; last = None; bidx = {}
 def emit(sid, line, w=0, tod=None):
     global last
@@ -49,6 +50,7 @@ for (a, b, loc, tod) in BLOCKS:
                 return seq[nplus(nonlocal_n) % len(seq)]
             return f'{loc}_WIDE' if nonlocal_n % 2 == 0 else f'{loc}_WIDE2'
         nplus = lambda x: x
+        if nw <= 4 and not narr and shots and i - 1 >= a: n += 1; (who and who in here) and (prev := who); continue   # very short reply: stay on the previous shot
         emit(pick(0), i, 0)
         if nw > 22: emit(pick(1), i, nw // 3); emit(pick(2), i, 2 * nw // 3)
         elif nw > 12: emit(pick(1), i, nw // 2)
