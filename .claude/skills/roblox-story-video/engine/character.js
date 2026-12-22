@@ -238,7 +238,6 @@ function miniHand(parent, skin) {   // C-shaped clip hand
 // style: {skin, shirt, shirtTex, pants, shoe, hair, hairStyle:'mop'|'cap'|'bun'|'none', capColor, coat:true, bag:true}
 export function makeAvatar(style = {}) {
   const s = { skin: '#E9BE95', shirt: '#D2382B', pants: '#22385C', shoe: '#ECEBE6', hair: '#3B2619', hairStyle: 'mop', ...style };
-  if (MINIFIG) s.skin = '#F7CD46';
   if (MINIFIG && s.stripes) s.shirt = s.stripes[0];
   if (s.stripes && !s.shirtTex) s.shirtTex = stripeTex(...s.stripes);
   const root = new THREE.Group();
